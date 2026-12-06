@@ -1,10 +1,20 @@
 # PEMF / DEMA Studio
 
-CW‑FT‑50 toroidal bobini için 1 Hz–10 kHz aralığında çalışan yerel bir Elmer FEM simülatörü. Uygulama varsayılan tarayıcıda açılır ve yalnızca bu bilgisayardan erişilebilir.
+PEMF / DEMA Studio yerel model ve simülasyon çalışma alanıdır. Ana ekran kedi projelerine ayrılmıştır. Önceki CW‑FT‑50 proje dosyaları ayrı bobin çalışma alanında açılabilir. Uygulama varsayılan tarayıcıda açılır ve yalnızca bu bilgisayardan erişilebilir.
 
 ## Windows'ta açma
 
-[Baslat.cmd](Baslat.cmd) dosyasına çift tıklayın. Ana ekranda arşivlenmiş 100 Hz Elmer çözümünü kullanan **Sinüs** veya **Darbe** şablonunu seçin. Daha önce kaydedilmiş bir dosyayı **Dosya → Proje aç** ile açabilir veya pencereye bırakabilirsiniz. Son kullanılan projeler bu tarayıcıda saklanır. Uygulamanın çalışması için komut penceresini açık bırakın.
+[Baslat.cmd](Baslat.cmd) dosyasına çift tıklayın. Ana ekranda sfenks pozisyonundaki yetişkin kedi için iki kafes yerleşiminden birini seçin. Daha önce kaydedilmiş bir dosyayı **Dosya → Proje aç** ile açabilir veya pencereye bırakabilirsiniz. Son kullanılan kedi projeleri bu tarayıcıda saklanır. Uygulamanın çalışması için komut penceresini açık bırakın.
+
+## Kedi modeli
+
+- Sfenks pozisyonundaki yaklaşık 4 kg yetişkin kedi geometrisi mevcut `cstsims/PEMF/cat_geom.py` modelinin parametrik katılarından alınmıştır. Model yan, üst ve ön görünümde incelenebilir. Vücut bölgeleri ayrı ayrı vurgulanabilir.
+- İki yerleşim aynı vücut geometrisini kullanır. Konum 1 kafes kirişleri üzerindedir. Konum 2 alt bobin çiftinin üzerindedir. Görünüm vücut koordinatlarında, yerleşim bilgileri kafes koordinatlarındadır.
+- Kedi proje dosyası model adını, yerleşimi, görünümü ve seçili vücut bölgesini kaydeder. Kedi dokusunu içeren Elmer FEM ağı ve kediye ait B/E sonuçları henüz bu modele bağlı değildir.
+
+## CW‑FT‑50 arşivi
+
+Elinizdeki eski CW‑FT‑50 `.pemf.json` dosyasını **Dosya → Proje aç** ile açarak bobin çalışma alanına ulaşabilirsiniz.
 
 Yeni kurulumda Python 3.12 kullanın. Arşiv örneği yalnızca Python ile açılır. Yeni Elmer çözümleri için NumPy ve VTK gerekir.
 
@@ -20,7 +30,7 @@ $env:PEMF_ELMER_SOLVER = 'C:\Elmer\bin\ElmerSolver.exe'
 .\.venv\Scripts\python.exe app.py
 ```
 
-## Çalışma akışı
+### Bobin çalışma akışı
 
 1. **Geometri** sekmesinde iki tel yolunu inceleyin.
 2. **Çözüm ayarları** bölümünde A (aynı yönlü seri) veya B (ters seri) bağlantısını, frekansı ve tepe akımını seçin. **Elmer ile çöz** düğmesi ağ ve SIF şablonuyla yeni bir koşu başlatır.

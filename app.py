@@ -161,6 +161,8 @@ class Handler(BaseHTTPRequestHandler):
         "/style.css": (ROOT / "web/style.css", "text/css; charset=utf-8"),
         "/workspace.js": (ROOT / "web/workspace.js", "text/javascript; charset=utf-8"),
         "/waveforms.js": (ROOT / "web/waveforms.js", "text/javascript; charset=utf-8"),
+        "/cat-model.js": (ROOT / "web/cat-model.js", "text/javascript; charset=utf-8"),
+        "/api/cat-model": (MODEL / "cat-sphinx.json", "application/json"),
         "/api/reference": (MODEL / "reference.json", "application/json"),
         "/api/geometry": (MODEL / "geometry.json", "application/json"),
     }

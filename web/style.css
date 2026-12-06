@@ -110,6 +110,9 @@ kbd { color: #b4c3cc; font: .75rem "Cascadia Mono", monospace; white-space: nowr
 .hero-model { position: relative; min-width: 0; }
 .hero-model canvas { height: 310px; }
 .hero-model > span { position: absolute; bottom: 17px; left: 0; right: 0; text-align: center; color: #c3d8de; font: 11px "Cascadia Mono", monospace; letter-spacing: .06em; }
+.cat-workspace { display: grid; grid-template-columns: minmax(0, 1fr) 322px; grid-template-areas: "viewer setup"; gap: 15px; align-items: start; }
+#cat-placement-detail { font-size: .85rem; margin-top: 10px; min-height: 3em; }
+#cat-notice { margin-top: 12px; }
 .home-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 16px; }
 .home-panel { padding: 20px; }
 .home-panel h2 { font-size: 1.06rem; }
@@ -149,6 +152,7 @@ dialog label { margin-top: 12px; }
   .main-nav { margin-left: 0; }
   .hero { grid-template-columns: 1fr 1fr; }
   .home-panel { padding: 15px; }
+  .cat-workspace { grid-template-columns: 1fr; grid-template-areas: "viewer" "setup"; }
 }
 @media (max-width: 540px) {
   .metrics { grid-template-columns: 1fr; }

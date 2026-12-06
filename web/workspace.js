@@ -9,10 +9,13 @@ const profiles = ["axis", ...depths.map(String)];
 const running = { id: null };
 const camera = { yaw: -0.65, pitch: 0.58 };
 let geometry = [];
+let catModel;
+let catView = "side";
+let activeWorkspace = "cat";
 let reference;
 let result;
 let measurements = {};
-let projectName = "CW-FT-50 Torus";
+let projectName = CAT_NAME;
 let recent = [];
 let comparison;
 let pulseBase;
@@ -32,7 +35,7 @@ async function api(url, options) {
 }
 
 function notice(text, error = false) {
-  const message = el(el("work-page").hidden ? "home-notice" : "notice");
+  const message = el(!el("home-page").hidden ? "home-notice" : activeWorkspace === "cat" ? "cat-notice" : "notice");
   message.textContent = text;
   message.classList.toggle("error", error);
 }
@@ -41,10 +44,12 @@ function setPage(page) {
   const home = page === "home";
   if (el("home-page").hidden === home) window.scrollTo(0, 0);
   el("home-page").hidden = !home;
-  el("work-page").hidden = home;
+  el("work-page").hidden = home || activeWorkspace !== "coil";
+  el("cat-page").hidden = home || activeWorkspace !== "cat";
+  el("menu-export").disabled = activeWorkspace === "cat";
   el(home ? "nav-home" : "nav-work").setAttribute("aria-current", "page");
   el(home ? "nav-work" : "nav-home").removeAttribute("aria-current");
-  if (home) drawHomeCoil();
+  if (home || activeWorkspace === "cat") renderCat();
   else draw();
 }
 
@@ -145,8 +150,8 @@ function draw() {
   }
 }
 
-function drawGeometry(width, height, ctx = canvas.getContext("2d"), home = false) {
-  ctx.strokeStyle = home ? "#263e48" : "#263543";
+function drawGeometry(width, height) {
+  ctx.strokeStyle = "#263543";
   ctx.lineWidth = 0.55;
   for (let i = 15; i < Math.max(width, height); i += 25) {
     ctx.beginPath();
@@ -157,7 +162,7 @@ function drawGeometry(width, height, ctx = canvas.getContext("2d"), home = false
     ctx.stroke();
   }
   const factor = Math.min(width / 73, height / 63);
-  const { yaw, pitch } = home ? { yaw: -0.55, pitch: 0.72 } : camera;
+  const { yaw, pitch } = camera;
   const [cy, sy] = [Math.cos(yaw), Math.sin(yaw)];
   const [cp, sp] = [Math.cos(pitch), Math.sin(pitch)];
   const project = ([x, y, z]) => {
@@ -174,7 +179,7 @@ function drawGeometry(width, height, ctx = canvas.getContext("2d"), home = false
     });
   });
   lines.sort((a, b) => a.depth - b.depth);
-  ctx.lineWidth = home ? 1.55 : 1.8;
+  ctx.lineWidth = 1.8;
   for (const { point, next, index, depth } of lines) {
     ctx.globalAlpha = Math.max(0.31, Math.min(1, 0.74 + depth / 77));
     ctx.strokeStyle = index ? "#f1ad6c" : "#6cddd3";
@@ -184,26 +189,34 @@ function drawGeometry(width, height, ctx = canvas.getContext("2d"), home = false
     ctx.stroke();
   }
   ctx.globalAlpha = 1;
-  if (home) return;
   ctx.fillStyle = "#6cddd3";
   ctx.fillText("●  Derin sarım", 16, 23);
   ctx.fillStyle = "#f1ad6c";
   ctx.fillText("●  Sığ sarım", 16, 42);
 }
 
-function drawHomeCoil() {
-  const hero = el("home-coil");
-  const { width, height } = hero.getBoundingClientRect();
-  if (!width || !height) return;
-  const dpr = window.devicePixelRatio || 1;
-  hero.width = Math.round(width * dpr);
-  hero.height = Math.round(height * dpr);
-  const heroContext = hero.getContext("2d");
-  heroContext.scale(dpr, dpr);
-  drawGeometry(width, height, heroContext, true);
+function renderCat() {
+  drawCatModel(el("home-cat"), catModel, "side", "", true);
+  drawCatModel(el("cat-canvas"), catModel, catView, el("cat-region").value);
+  el("cat-placement-detail").textContent = CAT_PLACEMENTS[el("cat-placement").value];
+  el("cat-caption").textContent = `${CAT_VIEWS[catView][0].toLocaleUpperCase("tr")}${CAT_VIEWS[catView].slice(1)} görünüm · Vücut koordinatları · mm`;
+  el("cat-canvas").setAttribute("aria-label", `Parametrik kedi modelinin ${CAT_VIEWS[catView]} görünümü`);
+  for (const button of document.querySelectorAll("[data-cat-view]")) {
+    button.setAttribute("aria-pressed", String(catView === button.dataset.catView));
+  }
 }
 
-new ResizeObserver(drawHomeCoil).observe(el("home-coil"));
+const catResize = new ResizeObserver(renderCat);
+catResize.observe(el("home-cat"));
+catResize.observe(el("cat-canvas"));
+for (const button of document.querySelectorAll("[data-cat-view]")) {
+  button.addEventListener("click", () => {
+    catView = button.dataset.catView;
+    renderCat();
+  });
+}
+for (const id of ["cat-region", "cat-placement"]) el(id).addEventListener("change", renderCat);
+el("cat-settings").addEventListener("submit", event => event.preventDefault());
 
 function driveSettings() {
   return {
@@ -566,6 +579,12 @@ function validResult(data) {
 }
 
 function validProject(data) {
+  if (data?.model === CAT_MODEL) {
+    return data.version === 3 && typeof data.name === "string" && data.name.trim() && data.name.length <= 80 &&
+      typeof data.placement === "string" && typeof data.view === "string" &&
+      Object.hasOwn(CAT_PLACEMENTS, data.placement) && Object.hasOwn(CAT_VIEWS, data.view) &&
+      Array.from(el("cat-region").options).some(option => option.value === data.region);
+  }
   return data && [1, 2].includes(data.version) && data.model === "CW-FT-50" &&
     validSettings(data.settings) && validResult(data.result) && data.measurements &&
     typeof data.measurements === "object" && !Array.isArray(data.measurements) &&
@@ -576,6 +595,18 @@ function validProject(data) {
 
 function activateProject(data, fileName, remember = true) {
   projectName = data.name || fileName?.replace(/(?:\.pemf)?\.json$/i, "").slice(0, 80) || "CW-FT-50 Torus";
+  if (data.model === CAT_MODEL) {
+    activeWorkspace = "cat";
+    catView = data.view;
+    el("cat-title").textContent = projectName;
+    el("cat-region").value = data.region;
+    el("cat-placement").value = data.placement;
+    setPage("work");
+    if (remember) rememberProject(data, fileName);
+    notice("Kedi projesi açıldı.");
+    return;
+  }
+  activeWorkspace = "coil";
   el("work-title").textContent = projectName;
   measurements = data.measurements;
   setSettings(data.settings);
@@ -584,7 +615,6 @@ function activateProject(data, fileName, remember = true) {
   setPage("work");
   setView(el("drive-kind").value === "sine" ? "geometry" : "drive");
   el("log-box").hidden = true;
-  if (remember) rememberProject(data, fileName);
   notice("Proje açıldı.");
 }
 
@@ -624,6 +654,18 @@ function closeMenu() {
 
 function saveProject() {
   closeMenu();
+  if (activeWorkspace === "cat") {
+    if (!catModel) return;
+    const fileName = projectFileName("kedi-sfenks");
+    const data = {
+      version: 3, model: CAT_MODEL, name: projectName, placement: el("cat-placement").value,
+      view: catView, region: el("cat-region").value,
+    };
+    download(fileName, JSON.stringify(data, null, 2), "application/json");
+    rememberProject(data, fileName);
+    notice("Kedi projesi kaydedildi.");
+    return;
+  }
   if (!result || !validSettings(settings())) {
     setPage("work");
     el("setup-form").reportValidity();
@@ -635,15 +677,17 @@ function saveProject() {
     el("setup-form").reportValidity();
     return;
   }
-  const fileName = (projectName.replace(/[<>:"/\\|?*\u0000-\u001f]/g, "-").replace(/[. ]+$/, "") || "CW-FT-50") + ".pemf.json";
   const data = {
     version: 2, name: projectName, model: "CW-FT-50", settings: settings(),
     drive: validDrive(drive) ? drive : { ...DEFAULT_PULSE, kind: "sine" },
     result, measurements,
   };
-  download(fileName, JSON.stringify(data, null, 2), "application/json");
-  rememberProject(data, fileName);
+  download(projectFileName("CW-FT-50"), JSON.stringify(data, null, 2), "application/json");
   notice("Proje dosyası kaydedildi.");
+}
+
+function projectFileName(fallback) {
+  return (projectName.replace(/[<>:"/\\|?*\u0000-\u001f]/g, "-").replace(/[. ]+$/, "") || fallback) + ".pemf.json";
 }
 
 function openProjectPicker() {
@@ -656,7 +700,7 @@ async function readProject(file) {
   try {
     if (file.size > 2000000) throw Error("Proje dosyası 2 MB sınırını aşıyor.");
     const data = JSON.parse(await file.text());
-    if (!validProject(data)) throw Error("Geçerli bir CW-FT-50 proje dosyası seçin.");
+    if (!validProject(data)) throw Error("Geçerli bir PEMF proje dosyası seçin.");
     if (!el("solve").disabled) activateProject(data, file.name);
   } catch (error) {
     notice(error.message, true);
@@ -694,10 +738,10 @@ document.addEventListener("keydown", (event) => {
   }
 });
 for (const id of ["open", "hero-open", "recent-open"]) el(id).addEventListener("click", openProjectPicker);
-for (const id of ["save", "quick-save"]) el(id).addEventListener("click", saveProject);
+for (const id of ["save", "quick-save", "save-cat"]) el(id).addEventListener("click", saveProject);
 el("save-as").addEventListener("click", () => {
   closeMenu();
-  if (!result) return;
+  if (activeWorkspace === "cat" ? !catModel : !result) return;
   el("save-name").value = projectName;
   el("save-dialog").showModal();
   el("save-name").select();
@@ -707,7 +751,7 @@ el("save-form").addEventListener("submit", (event) => {
   const name = el("save-name").value.trim();
   if (!name) return;
   projectName = name;
-  el("work-title").textContent = projectName;
+  el(activeWorkspace === "cat" ? "cat-title" : "work-title").textContent = projectName;
   el("save-dialog").close();
   saveProject();
 });
@@ -726,12 +770,12 @@ el("menu-recent").addEventListener("click", () => {
 });
 el("new-form").addEventListener("submit", (event) => {
   event.preventDefault();
-  if (!reference || el("solve").disabled) return;
+  if (!catModel || el("solve").disabled) return;
   const name = el("project-name").value.trim();
   if (!name) return;
-  const kind = new FormData(event.currentTarget).get("template");
+  const placement = new FormData(event.currentTarget).get("template");
   activateProject({
-    name, settings: reference.settings, result: reference, measurements: {}, drive: { ...DEFAULT_PULSE, kind },
+    name, model: CAT_MODEL, placement, view: "side", region: "",
   }, undefined, false);
   notice("");
 });
@@ -849,13 +893,14 @@ async function poll(id) {
 
 async function initialize() {
   el("save").disabled = true;
+  el("menu-export").disabled = true;
   el("export").disabled = true;
   el("load-example").disabled = true;
   el("create").disabled = true;
   try {
     const stored = JSON.parse(localStorage.getItem("pemf-recent-v2") || "[]");
-    recent = Array.isArray(stored) ? stored.filter(item => item && typeof item.name === "string" &&
-      typeof item.fileName === "string" && validProject(item.data)).slice(0, 4) : [];
+    recent = Array.isArray(stored) ? stored.filter(item => item?.data?.model === CAT_MODEL &&
+      typeof item.name === "string" && typeof item.fileName === "string" && validProject(item.data)).slice(0, 4) : [];
   } catch {
     recent = [];
   }
@@ -864,16 +909,19 @@ async function initialize() {
     el("solver").textContent = solver ? "Elmer FEM hazır" : "ElmerSolver bulunamadı";
     el("solver").classList.toggle("ready", solver);
   }).catch(() => { el("solver").textContent = "Yerel çözücü kontrol edilemedi"; });
-  try {
-    [reference, geometry] = await Promise.all([api("/api/reference"), api("/api/geometry")]);
-    setResult(reference);
-    drawHomeCoil();
+  api("/api/cat-model").then((model) => {
+    catModel = model;
+    renderCat();
     el("save").disabled = false;
-    el("load-example").disabled = false;
     el("create").disabled = false;
-  } catch (error) {
-    notice(error.message, true);
-  }
+  }).catch(error => notice(error.message, true));
+  Promise.all([api("/api/reference"), api("/api/geometry")]).then(([example, model]) => {
+    reference = example;
+    geometry = model;
+    if (activeWorkspace !== "coil") setResult(reference);
+    else draw();
+    el("load-example").disabled = false;
+  }).catch(() => {});
 }
 
 initialize();
