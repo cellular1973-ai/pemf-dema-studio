@@ -1,0 +1,53 @@
+# PEMF / DEMA Studio
+
+CW‑FT‑50 toroidal bobini için 1 Hz–10 kHz aralığında çalışan yerel bir Elmer FEM simülatörü. Uygulama varsayılan tarayıcıda açılır ve yalnızca bu bilgisayardan erişilebilir.
+
+## Windows'ta açma
+
+[Baslat.cmd](Baslat.cmd) dosyasına çift tıklayın. Ana ekranda arşivlenmiş 100 Hz Elmer çözümünü kullanan **Sinüs** veya **Darbe** şablonunu seçin. Daha önce kaydedilmiş bir dosyayı **Dosya → Proje aç** ile açabilir veya pencereye bırakabilirsiniz. Son kullanılan projeler bu tarayıcıda saklanır. Uygulamanın çalışması için komut penceresini açık bırakın.
+
+Yeni kurulumda Python 3.12 kullanın. Arşiv örneği yalnızca Python ile açılır. Yeni Elmer çözümleri için NumPy ve VTK gerekir.
+
+```powershell
+py -3.12 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+```
+
+Uygulama kurulu ElmerSolver'ı, `ELMER_HOME` değerini ve bilinen yerel Elmer kurulumunu kontrol eder. Farklı bir konum kullanıyorsanız PowerShell'de yolu belirtin ve aynı pencereden uygulamayı çalıştırın.
+
+```powershell
+$env:PEMF_ELMER_SOLVER = 'C:\Elmer\bin\ElmerSolver.exe'
+.\.venv\Scripts\python.exe app.py
+```
+
+## Çalışma akışı
+
+1. **Geometri** sekmesinde iki tel yolunu inceleyin.
+2. **Çözüm ayarları** bölümünde A (aynı yönlü seri) veya B (ters seri) bağlantısını, frekansı ve tepe akımını seçin. **Elmer ile çöz** düğmesi ağ ve SIF şablonuyla yeni bir koşu başlatır.
+3. **B kesiti**, **E kesiti** ve **Profiller** sekmelerinde çözümü inceleyin. Kesitler Elmer'in VTU alanlarından y = 0 mm düzleminde 1 mm aralıkla örneklenir. Gösterilen değerler karmaşık bileşenlerin Öklid normuna göre hesaplanan alan genlikleridir. Renk ölçeği seçili kesite göre belirlenir.
+4. **Profiller** sekmesinde önce B ekseni veya bir E derinliği seçin. **Ölçüm CSV ekle** ile iki sütunlu veri ekleyin. B için konum z (mm) ve değer µT, E için konum x (mm) ve değer mV/m cinsindendir. Ondalık ayırıcı noktadır.
+5. **Dosya → Projeyi kaydet** proje adını, sürüş ayarlarını, Elmer referans sonucunu ve ölçümleri tek `.pemf.json` dosyasına yazar. Önceki sürümün proje dosyaları sinüs sürüşüyle açılır. **CSV indir** çizgi profillerini ve ölçüm noktalarını dışa aktarır.
+
+```csv
+position_mm,value
+10,695
+12,701.5
+```
+
+## Darbe karşılaştırması
+
+- Sürüş bölümünde tek kutuplu veya ardışık pozitif-negatif çift kutuplu trapez darbe seçin. Yükselme ve düşme sürelerinin toplamı açık kalma süresini aşamaz. Çift kutuplu sürüşte doluluk her yarım periyoda uygulanır.
+- Karşılaştırma aynı bağlantıdaki Elmer çözümünü referans alır. |B|, akımın mutlak değeriyle; |E|, akım değişim hızının mutlak değeriyle ölçeklenir. Bu, alan şeklinin ve transfer katsayılarının frekans boyunca sabit kaldığı düşük frekans yaklaşımıdır. Darbe doğrudan zaman alanında çözülmez ve harmoniklerin ayrı ayrı çözülmesi bu sürümün dışındadır.
+- Zaman sürgüsü ile bir periyot içinde gezinin. Grafikte akım, B eksen değeri ve 0,5 mm derinlikteki E profilinin en yüksek değeri görünür. **Anlık B kesiti** veya **Anlık E kesiti** aynı zaman konumundaki yaklaşık alanı gösterir. Kesit renk ölçeği darbenin tepesine sabitlenir. **Zaman serisi CSV** akımı, dI/dt ve tahmini B/E değerlerini dışa aktarır.
+- Arşiv referansı ve varsayılan şablonla (100 Hz, 1 A, %25 doluluk, 0,5 ms yükselme ve düşme) B tepesi yaklaşık 703 µT kalır. E profilinin tepesi sinüste 1,529 mV/m, darbede yaklaşık 4,87 mV/m olur. Düz tepede E tahmini sıfırdır. Hızlı darbe kenarlarının 10 kHz üzerinde spektral bileşenler içerebileceği arayüzde belirtilir.
+
+## Model ve sonuç dosyaları
+
+- Geometri ve sonlu eleman ağı mevcut CW‑FT‑50 modelinden gelir. İlk sürüm sabit ağı kullanır. Giriş aralıkları 1–10.000 Hz ve 0,01–10 A tepe akımıdır. Uygulama seçilen sinüsoidal frekansta harmonik çözüm yapar. Karşılaştırma örneği 100 Hz, 1 A, B bağlantısıdır.
+- Bu ağ ve malzeme ayarıyla 1 Hz, 1 A, B bağlantısı koşusu tamamlandı. 10 kHz üst sınır denemesinde harmonik alan çözücüsünün yakınsaması doğrulanamadı.
+- Model ortamı arşiv SIF dosyasındaki ölçekli `2.0e4 S/m` iletkenliği kullanır. Bu değerle elde edilen B ve E alanları seçilen modelin sonuçlarıdır. Frekans aralığı yazılımın çalışma kapsamını belirtir. Alanların fiziksel doğruluğu için ölçüm ve ağ yakınsaması frekansa göre değerlendirilir.
+- Harmonik alan çözücüsü yakınsama ölçütüne ulaşamadığında koşu başarısız olarak işaretlenir. İşlem 30 dakikada tamamlanmazsa durdurulur. Her iki durumda da Elmer günlüğü saklanır.
+- Her çözümün ham VTU dosyası, SIF girdisi ve günlük dosyası ayrı bir `runs/` klasöründe saklanır. Bir ham VTU dosyası yaklaşık 144 MB olabilir. Proje JSON dosyası görüntülenen kesitleri ve çizgi profillerini içerir. Ham VTU dosyası çözüm klasöründe bulunur.
+- Elmer ayrı kurulup ayrı bir işlem olarak çalıştırılır. Uygulamayla Elmer ikilileri dağıtılmaz.
+
+Bu çalışma alanının kaynak kodu MIT lisansı ile sunulur. Elmer, NumPy ve VTK kendi lisanslarına tabidir.

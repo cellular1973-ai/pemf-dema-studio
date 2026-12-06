@@ -1,0 +1,212 @@
+! CW-FT-50 torus PEMF bobini - harmonik magnetodinamik (A-V), Elmer
+! Mesh: build_mesh.py -> ElmerGrid 14 2 torus.msh -autoclean  (mm; Coordinate Scaling 1e-3)
+! Kaynak: CoilSolver 'CoilCurrent' -> WhitneyAV otomatik alir (Body Force yok)
+! Body 1 hava, 2 iletken model ortami, 3 derin tel, 4 sig tel
+! Frekans ve sarim akimlari calistirma sirasinda guncellenir.
+
+Header
+  CHECK KEYWORDS Warn
+  Mesh DB "." "torus"
+  Results Directory "results"
+End
+
+Simulation
+  Max Output Level = 5
+  Coordinate System = "Cartesian"
+  Coordinate Scaling = 0.001
+  Simulation Type = Steady state
+  Steady State Max Iterations = 1
+  Angular Frequency = 628.3185307
+  Output Intervals(1) = 1
+End
+
+Constants
+  Permeability of Vacuum = 1.25663706e-6
+  Permittivity of Vacuum = 8.8541878e-12
+End
+
+Body 1
+  Name = "hava"
+  Target Bodies(1) = 1
+  Equation = 1
+  Material = 1
+End
+
+Body 2
+  Name = "doku"
+  Target Bodies(1) = 2
+  Equation = 1
+  Material = 2
+End
+
+Body 3
+  Name = "derin_tel"
+  Target Bodies(1) = 3
+  Equation = 2
+  Material = 3
+End
+
+Body 4
+  Name = "sig_tel"
+  Target Bodies(1) = 4
+  Equation = 2
+  Material = 3
+End
+
+Component 1
+  Name = "derin"
+  Master Bodies(1) = 3
+  Coil Type = "test"
+  Desired Coil Current = Real 1.0
+End
+
+Component 2
+  Name = "sig"
+  Master Bodies(1) = 4
+  Coil Type = "test"
+  Desired Coil Current = Real -1.0
+End
+
+Material 1
+  Name = "hava"
+  Relative Permeability = 1.0
+  Relative Permittivity = 1.0
+  Electric Conductivity = 0.0
+End
+
+Material 2
+  Name = "doku_sigma_olcekli"
+  Relative Permeability = 1.0
+  Relative Permittivity = 1.0
+  Electric Conductivity = 2.0e4   ! Arsiv modelinin olcekli iletkenlik degeri
+End
+
+Material 3
+  Name = "bobin_kaynak"   ! CoilSolver sigma*lap(phi)=0 cozer -> sigma > 0 sart; 1 S/m'de 100 Hz girdap etkisi yok
+  Relative Permeability = 1.0
+  Relative Permittivity = 1.0
+  Electric Conductivity = 1.0
+End
+
+Equation 1
+  Active Solvers(2) = 2 3
+End
+
+Equation 2
+  Active Solvers(3) = 1 2 3
+End
+
+Solver 1
+  Equation = "CoilSolver"
+  Procedure = "CoilSolver" "CoilSolver"
+  Linear System Solver = "Iterative"
+  Linear System Iterative Method = "CG"
+  Linear System Preconditioning = ILU1
+  Linear System Max Iterations = 3000
+  Linear System Convergence Tolerance = 1.0e-10
+  Linear System Residual Output = 100
+  Normalize Coil Current = Logical True
+  Nonlinear System Consistent Norm = Logical True
+  Coil Closed = Logical False
+  Save Coil Set = Logical True
+  Save Coil Index = Logical True
+  Calculate Elemental Fields = Logical True
+  Fix Input Current Density = Logical True
+End
+
+Solver 2
+  Equation = "MGDynamics"
+  Procedure = "MagnetoDynamics" "WhitneyAVHarmonicSolver"
+  Variable = "AV[AV re:1 AV im:1]"
+  Fix Input Current Density = Logical True
+  Use Elemental CoilCurrent = Logical True
+  jfix: Linear System Iterative Method = idrs
+  jfix: Linear System Preconditioning = ILU1
+  Angular Frequency = 628.3185307
+  Nonlinear System Max Iterations = 1
+  Linear System Solver = Iterative
+  Linear System Iterative Method = BiCGStabl
+  BiCGStabl Polynomial Degree = 6
+  Linear System Robust = Logical True
+  Linear System Max Iterations = 4000
+  Linear System Convergence Tolerance = 1.0e-5   ! 1e-8'e inmiyor (~6e-6'da duruyor); dogruluk SPFD ile kontrol edilir
+  Linear System Preconditioning = none
+  Linear System Residual Output = 50
+  Linear System Abort Not Converged = Logical True
+End
+
+Solver 3
+  Equation = "MGDynamicsCalc"
+  Procedure = "MagnetoDynamics" "MagnetoDynamicsCalcFields"
+  Potential Variable = String "AV"
+  Calculate Current Density = Logical True
+  Calculate Electric Field = Logical True
+  Calculate Magnetic Field Strength = Logical False
+  Calculate Nodal Fields = Logical True
+  Calculate Elemental Fields = Logical True
+  Linear System Solver = "Iterative"
+  Linear System Iterative Method = "CG"
+  Linear System Preconditioning = None
+  Linear System Max Iterations = 3000
+  Linear System Convergence Tolerance = 1.0e-9
+  Linear System Residual Output = 0
+End
+
+Solver 4
+  Equation = "eksen_ve_doku_cizgileri"
+  Procedure = "SaveData" "SaveLine"
+  Exec Solver = After All
+  Filename = "cizgiler.dat"
+  ! (x, y, z) m - 1: eksen; 2-6: y=0 boyunca dokuda derinlik 0.5/3/8/18/28 mm (yuzey z=-2 mm)
+  Polyline Coordinates(12,3) = 0 0 -0.05   0 0 0.07 \
+                              -0.048 0 -0.0025  0.048 0 -0.0025 \
+                              -0.048 0 -0.005   0.048 0 -0.005 \
+                              -0.048 0 -0.010   0.048 0 -0.010 \
+                              -0.048 0 -0.020   0.048 0 -0.020 \
+                              -0.048 0 -0.030   0.048 0 -0.030
+  ! SaveLine nokta CIFTLERINI ayri cizgiler olarak okur: 6 cizgi, 6 bolum sayisi
+  Polyline Divisions(6) = 120 96 96 96 96 96
+End
+
+Solver 5
+  Equation = "vtu"
+  Procedure = "ResultOutputSolve" "ResultOutputSolver"
+  Exec Solver = After All
+  Output File Name = "torus_fields"
+  Vtu Format = Logical True
+  Save Geometry Ids = Logical True
+End
+
+Boundary Condition 1
+  Name = "dis_sinir"
+  Target Boundaries(1) = 1
+  AV re {e} = Real 0.0
+  AV im {e} = Real 0.0
+  AV re = Real 0.0
+  AV im = Real 0.0
+  jfix = Real 0.0
+End
+
+Boundary Condition 2
+  Name = "derin_bas"
+  Target Boundaries(1) = 2
+  Coil Start = Logical True
+End
+
+Boundary Condition 3
+  Name = "derin_son"
+  Target Boundaries(1) = 3
+  Coil End = Logical True
+End
+
+Boundary Condition 4
+  Name = "sig_bas"
+  Target Boundaries(1) = 4
+  Coil Start = Logical True
+End
+
+Boundary Condition 5
+  Name = "sig_son"
+  Target Boundaries(1) = 5
+  Coil End = Logical True
+End

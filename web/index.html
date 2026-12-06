@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>PEMF / DEMA Studio</title>
+  <link rel="stylesheet" href="/style.css">
+  <script src="/waveforms.js" defer></script>
+  <script src="/workspace.js" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <button type="button" id="brand-home" class="identity"><span class="brand" aria-hidden="true">∿</span><span>PEMF / DEMA <strong>Studio</strong></span></button>
+    <nav class="main-nav" aria-label="Uygulama">
+      <div class="file-anchor">
+        <button id="file-menu" type="button" class="quiet" aria-expanded="false" aria-controls="file-actions">Dosya <span aria-hidden="true">⌄</span></button>
+        <div id="file-actions" class="file-actions" hidden>
+          <button type="button" id="menu-new">Yeni proje <kbd>Alt+N</kbd></button>
+          <button type="button" id="open">Proje aç… <kbd>Alt+O</kbd></button>
+          <button type="button" id="menu-recent">Son kullanılanlar</button>
+          <hr>
+          <button type="button" id="save">Projeyi kaydet <kbd>Ctrl+S</kbd></button>
+          <button type="button" id="save-as">Farklı kaydet…</button>
+          <button type="button" id="menu-export">Sonuçları CSV olarak dışa aktar</button>
+        </div>
+      </div>
+      <button type="button" id="nav-home" class="nav-button" aria-current="page">Ana ekran</button>
+      <button type="button" id="nav-work" class="nav-button">Çalışma alanı</button>
+    </nav>
+    <div class="top-actions">
+      <span id="solver" class="solver" role="status">Elmer kontrol ediliyor</span>
+      <input id="project-file" type="file" accept=".json,application/json" hidden>
+    </div>
+  </header>
+  <main id="home-page" class="home-page">
+    <section class="hero" aria-labelledby="hero-title">
+      <div class="hero-copy">
+        <p class="eyebrow">ELMER FEM · 1 HZ–10 KHZ</p>
+        <h1 id="hero-title">Bobin simülasyonları</h1>
+        <p>Akım dalga biçimini ayarlayın, CW‑FT‑50 bobininin B ve E alanlarını inceleyin ve sonuçları projenizde saklayın.</p>
+        <div class="hero-actions">
+          <button type="button" id="hero-new" class="primary">Yeni proje</button>
+          <button type="button" id="hero-open" class="quiet">Proje dosyası aç…</button>
+        </div>
+      </div>
+      <div class="hero-model">
+        <canvas id="home-coil" aria-label="CW-FT-50 çift sarım geometrisi"></canvas>
+        <span>CW‑FT‑50 · Çift sarımlı torus</span>
+      </div>
+    </section>
+    <div class="home-grid">
+      <section id="new-project" class="panel home-panel" aria-labelledby="new-title">
+        <h2 id="new-title">Şablondan başla</h2>
+        <form id="new-form">
+          <label for="project-name">Proje adı</label>
+          <input id="project-name" maxlength="80" required value="CW-FT-50 Torus">
+          <fieldset>
+            <legend>Sürüş şablonu</legend>
+            <label class="template-option"><input type="radio" name="template" value="sine" checked><span><strong>∿ &nbsp; Sinüs</strong><small>100 Hz · Elmer referans çözümü</small></span></label>
+            <label class="template-option"><input type="radio" name="template" value="unipolar"><span><strong>⎍ &nbsp; Darbe</strong><small>100 Hz · %25 doluluk · 0,5 ms kenarlar</small></span></label>
+          </fieldset>
+          <button id="create" class="primary" type="submit">Çalışma alanını aç <span aria-hidden="true">→</span></button>
+        </form>
+      </section>
+      <section id="recent-projects" class="panel home-panel" aria-labelledby="recent-title" tabindex="-1">
+        <div class="home-panel-heading"><h2 id="recent-title">Son kullanılan projeler</h2><button type="button" id="recent-open" class="quiet">Dosya aç…</button></div>
+        <ul id="recent-list" class="recent-list"></ul>
+        <p id="recent-empty" class="muted">Açtığınız ve kaydettiğiniz projeler burada görünür.</p>
+        <p class="drop-hint">Bir <code>.pemf.json</code> dosyasını bu pencereye de bırakabilirsiniz.</p>
+      </section>
+    </div>
+    <p id="home-notice" class="notice" role="status"></p>
+  </main>
+  <main id="work-page" hidden>
+    <div class="project-heading">
+      <div><p class="eyebrow">CW‑FT‑50 · BOBİN PROJESİ</p><h1 id="work-title">CW‑FT‑50 Torus</h1><p class="muted">Elmer FEM · Harmonik manyetodinamik · 1 Hz–10 kHz</p></div>
+      <button id="quick-save" class="quiet" type="button">Projeyi kaydet</button>
+    </div>
+    <div class="workspace">
+      <section class="panel viewer" aria-labelledby="view-title">
+        <div class="panel-header">
+          <h2 id="view-title">Geometri ve alanlar</h2>
+          <div class="tabs" aria-label="Görünüm seçimi">
+            <button type="button" data-view="geometry" aria-pressed="true">Geometri</button>
+            <button type="button" data-view="b" aria-pressed="false">B kesiti</button>
+            <button type="button" data-view="e" aria-pressed="false">E kesiti</button>
+            <button type="button" data-view="profiles" aria-pressed="false">Profiller</button>
+            <button type="button" data-view="drive" aria-pressed="false">Darbe karşılaştırması</button>
+          </div>
+        </div>
+        <div id="time-controls" class="profile-controls time-controls" hidden>
+          <label for="drive-phase">Bir periyotta zaman</label>
+          <input type="range" id="drive-phase" min="0" max="1000" value="0" aria-describedby="time-readout">
+          <output id="time-readout" for="drive-phase"></output>
+          <select id="drive-plot" aria-label="Darbe sonucu görünümü">
+            <option value="traces">Zaman grafikleri</option>
+            <option value="b">Anlık B kesiti</option>
+            <option value="e">Anlık E kesiti</option>
+          </select>
+        </div>
+        <div id="profile-controls" class="profile-controls" hidden>
+          <label for="profile">Profil</label>
+          <select id="profile"><option value="axis">B · bobin ekseni</option></select>
+          <button type="button" class="quiet" id="measurement">Ölçüm CSV ekle</button>
+          <input type="file" id="measurement-file" accept=".csv,text/csv" hidden>
+        </div>
+        <div class="plot">
+          <canvas tabindex="0" id="plot" aria-label="CW-FT-50 bobininin geometrisi"></canvas>
+          <output id="probe" aria-live="off"></output>
+        </div>
+        <div class="caption"><span id="caption">Döndürmek için sürükleyin veya ok tuşlarını kullanın.</span><button id="reset-view" type="button" class="text-button">Görünümü sıfırla</button></div>
+      </section>
+      <aside class="panel setup" aria-labelledby="setup-title">
+        <div class="panel-header"><h2 id="setup-title">Sürüş ve çözüm</h2></div>
+        <form id="setup-form">
+          <label for="drive-kind">Dalga biçimi</label>
+          <select id="drive-kind">
+            <option value="sine">Sinüs</option>
+            <option value="unipolar">Tek kutuplu trapez darbe</option>
+            <option value="bipolar">Çift kutuplu trapez darbe</option>
+          </select>
+          <label for="connection">Sarım bağlantısı</label>
+          <select id="connection">
+            <option value="B">B · Ters seri</option>
+            <option value="A">A · Aynı yönlü seri</option>
+          </select>
+          <div class="fields">
+            <div><label for="frequency" id="freq-label">Frekans</label><div class="input-unit"><input id="frequency" type="number" min="1" max="10000" step="any" value="100" aria-describedby="frequency-range" required><span>Hz</span></div><small id="frequency-range" class="field-help">1–10.000 Hz</small></div>
+            <div><label for="current">Tepe akımı</label><div class="input-unit"><input id="current" type="number" min="0.01" max="10" step="any" value="1" required><span>A</span></div></div>
+          </div>
+          <fieldset id="pulse-fields" class="pulse-fields" hidden>
+            <legend>Darbe biçimi</legend>
+            <div class="input-pair"><label for="pulse-duty">Doluluk</label><div class="input-unit"><input type="number" id="pulse-duty" min="0.1" max="100" step="any" value="25" required disabled><span>%</span></div></div>
+            <div class="fields">
+              <div><label for="pulse-rise">Yükselme</label><div class="input-unit"><input type="number" id="pulse-rise" min="0.001" step="any" value="0.5" required disabled><span>ms</span></div></div>
+              <div><label for="pulse-fall">Düşme</label><div class="input-unit"><input type="number" id="pulse-fall" min="0.001" step="any" value="0.5" required disabled><span>ms</span></div></div>
+            </div>
+            <small id="pulse-timing" class="field-help"></small>
+          </fieldset>
+          <dl class="setup-details"><div><dt>Model</dt><dd>Sabit CW‑FT‑50 ağı</dd></div><div><dt>Ortam iletkenliği</dt><dd>20.000 S/m (ölçekli)</dd></div><div><dt>Kesit</dt><dd>y = 0 mm</dd></div></dl>
+          <button class="primary" id="compare-pulse" type="button" hidden>Darbeyi sinüsle karşılaştır</button>
+          <button class="primary" id="solve" type="submit" formnovalidate>▶ Elmer ile çöz</button>
+          <button class="text-button sample" id="load-example" type="button">100 Hz örneğini yükle</button>
+        </form>
+      </aside>
+      <section id="pulse-summary" class="panel results" hidden>
+        <div class="panel-header"><h2>Darbe ve sinüs karşılaştırması</h2><button type="button" id="export-pulse" class="quiet">Zaman serisi CSV</button></div>
+        <div class="metrics">
+          <div><span>Darbede en yüksek |B|</span><strong id="pulse-b">—</strong><small id="pulse-b-ref"></small></div>
+          <div><span>Darbede en yüksek |E|</span><strong id="pulse-e">—</strong><small id="pulse-e-ref"></small></div>
+          <div><span>|E| darbe / sinüs</span><strong id="pulse-ratio">—</strong><small id="pulse-edge"></small></div>
+        </div>
+        <p id="pulse-source" class="notice"></p>
+        <p id="pulse-warning" class="notice error" role="status"></p>
+      </section>
+      <section class="panel results" aria-labelledby="result-title">
+        <div class="panel-header"><h2 id="result-title">Sonuçlar</h2><button type="button" id="export" class="quiet">CSV indir</button></div>
+        <div class="metrics">
+          <div><span>Çözüm</span><strong id="result-label">—</strong><small id="result-settings"></small></div>
+          <div><span>Bobin ekseninde |B|</span><strong id="b-metric">—</strong><small>z = 12 mm · harmonik genlik normu</small></div>
+          <div><span>|E| profilinde en yüksek değer</span><strong id="e-metric">—</strong><small>Yüzeyden 0,5 mm aşağıda · harmonik genlik normu</small></div>
+        </div>
+        <p class="notice" id="notice" role="status"></p>
+        <details id="log-box" hidden><summary>Elmer çalışma günlüğü</summary><pre id="log"></pre><a id="download-log" download="elmer.log">Günlüğü indir</a></details>
+      </section>
+    </div>
+  </main>
+  <dialog id="save-dialog">
+    <form id="save-form" method="dialog">
+      <h2>Farklı kaydet</h2>
+      <label for="save-name">Proje adı</label>
+      <input id="save-name" maxlength="80" required>
+      <div class="dialog-actions"><button id="cancel-save" type="button" class="quiet">İptal</button><button type="submit" class="primary">Kaydet</button></div>
+    </form>
+  </dialog>
+</body>
+</html>
