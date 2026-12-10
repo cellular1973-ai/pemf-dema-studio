@@ -17,6 +17,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlsplit
 
+from cat_field import cat_settings, prepare_case, read_map
 from results import read_result, write_result
 
 ROOT = Path(__file__).resolve().parent
@@ -80,36 +81,40 @@ class Workspace:
         self.lock = threading.Lock()
         self.jobs = {}
 
-    def start(self, settings):
+    def start(self, settings, *, cat=False):
         executable = solver_path()
         if executable is None:
             raise ValueError("ElmerSolver bulunamadı. Kurulumu veya PEMF_ELMER_SOLVER ayarını kontrol edin.")
-        try:
-            import numpy
-            from vtkmodules.vtkIOXML import vtkXMLUnstructuredGridReader
-        except ImportError as error:
-            raise ValueError("Kesit oluşturmak için NumPy ve VTK kurulmalıdır.") from error
+        if not cat:
+            try:
+                import numpy
+                from vtkmodules.vtkIOXML import vtkXMLUnstructuredGridReader
+            except ImportError as error:
+                raise ValueError("Kesit oluşturmak için NumPy ve VTK kurulmalıdır.") from error
         with self.lock:
             if any(job["state"] == "running" for job in self.jobs.values()):
                 raise ValueError("Bir çözüm zaten çalışıyor.")
             run_id = uuid.uuid4().hex
             self.jobs[run_id] = {"state": "running", "message": "Elmer hazırlanıyor."}
-        threading.Thread(target=self.solve, args=(run_id, executable, settings), daemon=True).start()
+        threading.Thread(target=self.solve, args=(run_id, executable, settings, cat), daemon=True).start()
         return run_id
 
     def set_status(self, run_id, state, message):
         with self.lock:
             self.jobs[run_id] = {"state": state, "message": message}
 
-    def solve(self, run_id, executable, settings):
+    def solve(self, run_id, executable, settings, cat):
         folder = RUNS / run_id
         try:
             folder.mkdir(parents=True)
             # Resolve model paths relative to the isolated working directory.
-            with zipfile.ZipFile(MODEL / "mesh.zip") as mesh:
-                mesh.extractall(folder)
-            (folder / "results").mkdir()
-            (folder / "torus.sif").write_text(make_sif(settings), encoding="utf-8")
+            if cat:
+                axes = prepare_case(folder, MODEL / "cat-ring.sif")
+            else:
+                with zipfile.ZipFile(MODEL / "mesh.zip") as mesh:
+                    mesh.extractall(folder)
+                (folder / "results").mkdir()
+                (folder / "torus.sif").write_text(make_sif(settings), encoding="utf-8")
             env = os.environ.copy()
             env.setdefault("ELMER_HOME", str(executable.parent.parent))
             env["PATH"] = str(executable.parent) + os.pathsep + env.get("PATH", "")
@@ -117,7 +122,7 @@ class Workspace:
             self.set_status(run_id, "running", "Elmer alanı çözüyor.")
             with (folder / "solver.log").open("wb") as log:
                 process = subprocess.run(
-                    [str(executable), "torus.sif"], cwd=folder, env=env,
+                    [str(executable), "cat-ring.sif" if cat else "torus.sif"], cwd=folder, env=env,
                     stdout=log, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL,
                     timeout=1800, check=False,
                     creationflags=subprocess.CREATE_NO_WINDOW if os.name == "nt" else 0,
@@ -128,7 +133,8 @@ class Workspace:
                     raise ValueError("Elmer yakınsama ölçütüne ulaşamadı. Ayrıntılar çalışma günlüğünde.")
                 raise ValueError(f"Elmer çözümü tamamlayamadı (çıkış kodu {process.returncode}).")
             self.set_status(run_id, "running", "Alan kesitleri hazırlanıyor.")
-            result = read_result(folder / "results", settings=settings, label="Yeni Elmer çözümü")
+            result = (read_map(folder / "results", axes, settings) if cat else
+                      read_result(folder / "results", settings=settings, label="Yeni Elmer çözümü"))
             result["warnings"] = [
                 line.strip() for line in log_text.splitlines()
                 if re.search(r"warning.*(?:converg|residual)", line, re.I)
@@ -162,6 +168,7 @@ class Handler(BaseHTTPRequestHandler):
         "/workspace.js": (ROOT / "web/workspace.js", "text/javascript; charset=utf-8"),
         "/waveforms.js": (ROOT / "web/waveforms.js", "text/javascript; charset=utf-8"),
         "/cat-model.js": (ROOT / "web/cat-model.js", "text/javascript; charset=utf-8"),
+        "/cat-photo.js": (ROOT / "web/cat-photo.js", "text/javascript; charset=utf-8"),
         "/api/cat-model": (MODEL / "cat-sphinx.json", "application/json"),
         "/api/reference": (MODEL / "reference.json", "application/json"),
         "/api/geometry": (MODEL / "geometry.json", "application/json"),
@@ -210,14 +217,16 @@ class Handler(BaseHTTPRequestHandler):
     def do_POST(self):
         if not self.local_request():
             return self.send_json(403, {"error": "Bu çalışma alanı yalnızca yerel bağlantı kabul eder."})
-        if self.path != "/api/runs":
+        if self.path not in ("/api/runs", "/api/cat-runs"):
             return self.send_json(404, {"error": "İşlem bulunamadı."})
         try:
             size = int(self.headers.get("Content-Length", "0"))
             if not 0 < size <= 4096 or self.headers.get_content_type() != "application/json":
                 raise ValueError("Geçerli çözüm ayarları girin.")
-            settings = settings_from(json.loads(self.rfile.read(size)))
-            run_id = self.server.workspace.start(settings)
+            data = json.loads(self.rfile.read(size))
+            cat = self.path == "/api/cat-runs"
+            settings = cat_settings(data) if cat else settings_from(data)
+            run_id = self.server.workspace.start(settings, cat=cat)
         except (UnicodeError, ValueError) as error:
             return self.send_json(400, {"error": str(error)})
         self.send_json(202, {"id": run_id})

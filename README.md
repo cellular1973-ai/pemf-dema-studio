@@ -10,7 +10,16 @@ PEMF / DEMA Studio yerel model ve simülasyon çalışma alanıdır. Ana ekran k
 
 - Sfenks pozisyonundaki yaklaşık 4 kg yetişkin kedi geometrisi mevcut `cstsims/PEMF/cat_geom.py` modelinin parametrik katılarından alınmıştır. Model yan, üst ve ön görünümde incelenebilir. Vücut bölgeleri ayrı ayrı vurgulanabilir.
 - İki yerleşim aynı vücut geometrisini kullanır. Konum 1 kafes kirişleri üzerindedir. Konum 2 alt bobin çiftinin üzerindedir. Görünüm vücut koordinatlarında, yerleşim bilgileri kafes koordinatlarındadır.
-- Kedi proje dosyası model adını, yerleşimi, görünümü ve seçili vücut bölgesini kaydeder. Kedi dokusunu içeren Elmer FEM ağı ve kediye ait B/E sonuçları henüz bu modele bağlı değildir.
+- Kedi proje dosyası model adını, yerleşimi, görünümü, seçili vücut bölgesini ve varsa fotoğraftan elde edilen gövde ölçülerini kaydeder. Fotoğraf dosyaya eklenmez.
+
+## Fotoğrafla manyetik alan önizlemesi
+
+1. Ana ekrandan **Kedimin fotoğrafıyla başla** seçeneğini açın. Yandan çekilmiş bir JPG, PNG veya WebP seçin. Görüntü tarayıcı belleğinde kalır.
+2. Omuz ve sağrı uçlarını, ardından sırt ve karın seviyesini sırayla işaretleyin. Omuz–sağrı uzunluğunu cm cinsinden girin. Gövde yüksekliği bu ölçü ile fotoğraftaki çizgilerin oranından tahmin edilir.
+3. **Elmer ile B alanını hesapla** düğmesi, 100 mm yarıçaplı örnek halka bobinin 1 amper-sarım uyarımını iki boyutlu eksenel simetride çözer. Çıktı, fotoğrafla ölçeklenen vücut şablonunun yan izdüşümüne örneklenir. Şablonun altı bobin düzleminden 30 mm yukarıdadır. Bu ayrıca tanımlanmış bir örnek düzenektir. Kafes yerleşimi şablonları bu hesabın girdisi değildir.
+4. Gösterilen |B| değeri µT cinsindedir. Model ortamı hava kabul edilir ve bobin akımı statiktir. Fotoğrafla iç anatomi, doku elektrik özellikleri, indüklenen E alanı veya klinik kullanım parametreleri belirlenmez.
+
+Referans örneğinde Elmer'in eksende, bobinden 30 mm uzakta hesapladığı değer 5,507 µT, ideal ince halka hesabı 5,521 µT'dir. Bu denetim bobin hesabını karşılaştırır. Fotoğraftan elde edilen vücut geometrisinin doğruluğunu ölçmez.
 
 ## CW‑FT‑50 arşivi
 

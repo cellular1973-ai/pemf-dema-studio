@@ -1,0 +1,80 @@
+Header
+  Mesh DB "." "ring"
+  Results Directory "results"
+End
+
+Simulation
+  Coordinate System = Axi Symmetric
+  Simulation Type = Steady State
+  Steady State Max Iterations = 1
+  Max Output Level = 4
+End
+
+Constants
+  Permeability of Vacuum = 1.2566370614359173e-6
+End
+
+Body 1
+  Target Bodies(1) = 1
+  Equation = 1
+  Material = 1
+End
+
+Body 2
+  Target Bodies(1) = 2
+  Equation = 1
+  Material = 1
+  Body Force = 1
+End
+
+Material 1
+  Relative Permeability = 1.0
+  Relative Permittivity = 1.0
+  Electric Conductivity = 0.0
+End
+
+Body Force 1
+  ! 1 ampere-turn over the 0.02 m by 0.01 m winding cross section.
+  Current Density = Real 5000.0
+End
+
+Equation 1
+  Active Solvers(3) = 1 2 3
+End
+
+Solver 1
+  Equation = "MagnetoDynamics2D"
+  Procedure = "MagnetoDynamics2D" "MagnetoDynamics2D"
+  Variable = "A"
+  Linear System Solver = Direct
+  Linear System Direct Method = UMFPACK
+  Linear System Symmetric = True
+  Linear System Abort Not Converged = True
+End
+
+Solver 2
+  Equation = "MagnetoDynamicsCalcFields"
+  Procedure = "MagnetoDynamics" "MagnetoDynamicsCalcFields"
+  Potential Variable = String "A"
+  Calculate Nodal Fields = True
+  Linear System Solver = Iterative
+  Linear System Iterative Method = CG
+  Linear System Preconditioning = ILU0
+  Linear System Max Iterations = 300
+  Linear System Convergence Tolerance = 1e-10
+  Linear System Abort Not Converged = True
+End
+
+Solver 3
+  Exec Solver = After All
+  Equation = "ResultOutput"
+  Procedure = "ResultOutputSolve" "ResultOutputSolver"
+  Output File Name = "ring"
+  Vtu Format = True
+  Binary Output = False
+End
+
+Boundary Condition 1
+  Target Boundaries(1) = 1
+  A = Real 0.0
+End

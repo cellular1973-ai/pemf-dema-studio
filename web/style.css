@@ -113,6 +113,17 @@ kbd { color: #b4c3cc; font: .75rem "Cascadia Mono", monospace; white-space: nowr
 .cat-workspace { display: grid; grid-template-columns: minmax(0, 1fr) 322px; grid-template-areas: "viewer setup"; gap: 15px; align-items: start; }
 #cat-placement-detail { font-size: .85rem; margin-top: 10px; min-height: 3em; }
 #cat-notice { margin-top: 12px; }
+.photo-panel { margin-top: 16px; }
+.photo-layout { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 22px; padding: 16px; }
+.photo-layout form { padding: 0; }
+.photo-layout input[type=file] { margin-top: 8px; max-width: 100%; }
+.photo-note { margin: 8px 0 12px; font-size: .88rem; }
+#photo-canvas { height: clamp(200px, 39vh, 390px); background: var(--plot); border-radius: 8px; cursor: crosshair; }
+#photo-marks:empty, #cat-field-status:empty { display: none; }
+.photo-result { padding: 0 16px 16px; }
+.photo-result h3 { margin-block: 8px; font-size: 1rem; }
+#cat-field-map { height: clamp(220px, 44vh, 440px); background: var(--plot); border-radius: 8px; }
+#cat-field-range { margin-top: 10px; }
 .home-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 16px; }
 .home-panel { padding: 20px; }
 .home-panel h2 { font-size: 1.06rem; }
@@ -153,6 +164,7 @@ dialog label { margin-top: 12px; }
   .hero { grid-template-columns: 1fr 1fr; }
   .home-panel { padding: 15px; }
   .cat-workspace { grid-template-columns: 1fr; grid-template-areas: "viewer" "setup"; }
+  .photo-layout { grid-template-columns: 1fr; }
 }
 @media (max-width: 540px) {
   .metrics { grid-template-columns: 1fr; }

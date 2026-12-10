@@ -581,6 +581,8 @@ function validResult(data) {
 function validProject(data) {
   if (data?.model === CAT_MODEL) {
     return data.version === 3 && typeof data.name === "string" && data.name.trim() && data.name.length <= 80 &&
+      (data.fit === undefined || (Number.isFinite(data.fit?.length) && data.fit.length >= 150 && data.fit.length <= 600 &&
+        Number.isFinite(data.fit.height) && data.fit.height >= 60 && data.fit.height <= 300)) &&
       typeof data.placement === "string" && typeof data.view === "string" &&
       Object.hasOwn(CAT_PLACEMENTS, data.placement) && Object.hasOwn(CAT_VIEWS, data.view) &&
       Array.from(el("cat-region").options).some(option => option.value === data.region);
@@ -601,6 +603,7 @@ function activateProject(data, fileName, remember = true) {
     el("cat-title").textContent = projectName;
     el("cat-region").value = data.region;
     el("cat-placement").value = data.placement;
+    resetCatPhoto(data.fit);
     setPage("work");
     if (remember) rememberProject(data, fileName);
     notice("Kedi projesi açıldı.");
@@ -661,6 +664,8 @@ function saveProject() {
       version: 3, model: CAT_MODEL, name: projectName, placement: el("cat-placement").value,
       view: catView, region: el("cat-region").value,
     };
+    const fit = fittedCat();
+    if (fit) data.fit = fit;
     download(fileName, JSON.stringify(data, null, 2), "application/json");
     rememberProject(data, fileName);
     notice("Kedi projesi kaydedildi.");
