@@ -583,6 +583,7 @@ function validProject(data) {
     return data.version === 3 && typeof data.name === "string" && data.name.trim() && data.name.length <= 80 &&
       (data.fit === undefined || (Number.isFinite(data.fit?.length) && data.fit.length >= 150 && data.fit.length <= 600 &&
         Number.isFinite(data.fit.height) && data.fit.height >= 60 && data.fit.height <= 300)) &&
+      (data.drive === undefined || catDriveValid(data.drive)) &&
       typeof data.placement === "string" && typeof data.view === "string" &&
       Object.hasOwn(CAT_PLACEMENTS, data.placement) && Object.hasOwn(CAT_VIEWS, data.view) &&
       Array.from(el("cat-region").options).some(option => option.value === data.region);
@@ -603,7 +604,7 @@ function activateProject(data, fileName, remember = true) {
     el("cat-title").textContent = projectName;
     el("cat-region").value = data.region;
     el("cat-placement").value = data.placement;
-    resetCatPhoto(data.fit);
+    resetCatPhoto(data.fit, data.drive);
     setPage("work");
     if (remember) rememberProject(data, fileName);
     notice("Kedi projesi açıldı.");
@@ -659,10 +660,17 @@ function saveProject() {
   closeMenu();
   if (activeWorkspace === "cat") {
     if (!catModel) return;
+    const drive = savedCatDrive();
+    if (!catDriveValid(drive)) {
+      setPage("work");
+      el("cat-drive-settings").scrollIntoView({ block: "nearest" });
+      notice("Frekans ve darbe ayarlarını kontrol edin.", true);
+      return;
+    }
     const fileName = projectFileName("kedi-sfenks");
     const data = {
       version: 3, model: CAT_MODEL, name: projectName, placement: el("cat-placement").value,
-      view: catView, region: el("cat-region").value,
+      view: catView, region: el("cat-region").value, drive,
     };
     const fit = fittedCat();
     if (fit) data.fit = fit;
@@ -929,4 +937,4 @@ async function initialize() {
   }).catch(() => {});
 }
 
-initialize();
+document.addEventListener("DOMContentLoaded", initialize, { once: true });

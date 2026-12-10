@@ -16,8 +16,11 @@ PEMF / DEMA Studio yerel model ve simülasyon çalışma alanıdır. Ana ekran k
 
 1. Ana ekrandan **Kedimin fotoğrafıyla başla** seçeneğini açın. Yandan çekilmiş bir JPG, PNG veya WebP seçin. Görüntü tarayıcı belleğinde kalır.
 2. Omuz ve sağrı uçlarını, ardından sırt ve karın seviyesini sırayla işaretleyin. Omuz–sağrı uzunluğunu cm cinsinden girin. Gövde yüksekliği bu ölçü ile fotoğraftaki çizgilerin oranından tahmin edilir.
-3. **Elmer ile B alanını hesapla** düğmesi, 100 mm yarıçaplı örnek halka bobinin 1 amper-sarım uyarımını iki boyutlu eksenel simetride çözer. Çıktı, fotoğrafla ölçeklenen vücut şablonunun yan izdüşümüne örneklenir. Şablonun altı bobin düzleminden 30 mm yukarıdadır. Bu ayrıca tanımlanmış bir örnek düzenektir. Kafes yerleşimi şablonları bu hesabın girdisi değildir.
-4. Gösterilen |B| değeri µT cinsindedir. Model ortamı hava kabul edilir ve bobin akımı statiktir. Fotoğrafla iç anatomi, doku elektrik özellikleri, indüklenen E alanı veya klinik kullanım parametreleri belirlenmez.
+3. Kedi çalışma alanında **Frekans ve darbe** düğmesiyle sürüş paneline gidin. 1–10.000 Hz arasında sinüs, tek veya çift kutuplu trapez darbe seçin. Darbede doluluk, yükselme ve düşme süreleri girilir. Çift kutuplu darbede doluluk her yarım periyoda uygulanır. Ayarlar kedi proje dosyasına kaydedilir.
+4. **Elmer ile B alanını hesapla** düğmesi, 100 mm yarıçaplı örnek halka bobinin 1 amper-sarım uyarımını iki boyutlu eksenel simetride çözer. Çıktı, fotoğrafla ölçeklenen vücut şablonunun yan izdüşümüne örneklenir. Şablonun altı bobin düzleminden 30 mm yukarıdadır. Bu ayrıca tanımlanmış bir örnek düzenektir. Kafes yerleşimi şablonları bu hesabın girdisi değildir.
+5. Zaman sürgüsüyle bir periyot içinde gezinin. Birim statik alan, anlık uyarımın mutlak değeriyle ölçeklenir. Renk ölçeği seçili tepe uyarımına sabittir. Frekans periyodu belirler ve bu yaklaşımda kendi başına tepe B değerini değiştirmez.
+
+Model ortamı hava kabul edilir. Darbe harmonikleri Elmer’de ayrı çözülmez. Fotoğrafla iç anatomi, doku elektrik özellikleri, indüklenen E alanı veya klinik kullanım parametreleri belirlenmez.
 
 Referans örneğinde Elmer'in eksende, bobinden 30 mm uzakta hesapladığı değer 5,507 µT, ideal ince halka hesabı 5,521 µT'dir. Bu denetim bobin hesabını karşılaştırır. Fotoğraftan elde edilen vücut geometrisinin doğruluğunu ölçmez.
 

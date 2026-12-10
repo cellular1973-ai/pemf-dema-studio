@@ -2,8 +2,11 @@
 
 const photo = el("photo-canvas");
 const fieldCanvas = el("cat-field-map");
+const catWaveCanvas = el("cat-wave-plot");
 const markNames = ["Omuz ucu", "Sağrı ucu", "Sırt seviyesi", "Karın seviyesi"];
 const photoLength = new Intl.NumberFormat("tr-TR", { maximumFractionDigits: 1 });
+const defaultCatDrive = { ...DEFAULT_PULSE, kind: "sine", frequency: 100, current: 1 };
+const catDriveInputs = { kind: "cat-wave", frequency: "cat-frequency", current: "cat-current", duty: "cat-duty", rise: "cat-rise", fall: "cat-fall" };
 let catImage;
 let photoBox;
 let catMarks = [];
@@ -12,6 +15,112 @@ let calibratedHeightRatio;
 let catField;
 let catFieldBusy = false;
 let photoSelection = 0;
+
+function getCatDrive() {
+  return Object.fromEntries(Object.entries(catDriveInputs).map(([key, id]) => [
+    key, key === "kind" ? el(id).value : el(id).valueAsNumber,
+  ]));
+}
+
+function catDriveValid(drive) {
+  if (!validDrive(drive) || !Number.isFinite(drive.frequency) || drive.frequency < 1 || drive.frequency > 10000 ||
+      !Number.isFinite(drive.current) || drive.current < 0.01 || drive.current > 10) return false;
+  if (drive.kind === "sine") return true;
+  const { rise, fall, on } = pulseTimings(drive, drive.frequency);
+  return rise + fall <= on * (1 + 1e-12);
+}
+
+function savedCatDrive() {
+  const drive = getCatDrive();
+  if (drive.kind === "sine") {
+    return { ...defaultCatDrive, frequency: drive.frequency, current: drive.current };
+  }
+  return drive;
+}
+
+function catCurrent(drive, fraction) {
+  if (drive.kind === "sine") return drive.current * Math.sin(2 * Math.PI * fraction);
+  return pulseSample(fraction / drive.frequency, pulseTimings(drive, drive.frequency), drive.kind === "bipolar", drive.current).i;
+}
+
+function catPeakPhase(drive) {
+  if (drive.kind === "sine") return 0.25;
+  const { rise, on, fall, period } = pulseTimings(drive, drive.frequency);
+  return (rise + on - fall) / (2 * period);
+}
+
+function showCatPeak() {
+  const drive = savedCatDrive();
+  if (catDriveValid(drive)) el("cat-field-phase").value = catPeakPhase(drive);
+  drawCatWave();
+  if (!el("cat-field-result").hidden) drawCatField();
+}
+
+function setCatDrive(drive) {
+  for (const [key, id] of Object.entries(catDriveInputs)) el(id).value = drive[key];
+  el("cat-field-phase").value = catPeakPhase(drive);
+}
+
+function updateCatDrive() {
+  const drive = savedCatDrive();
+  const pulse = drive.kind !== "sine";
+  el("cat-pulse-controls").hidden = !pulse;
+  for (const id of ["cat-duty", "cat-rise", "cat-fall"]) el(id).disabled = !pulse;
+  let message = "Frekans 1–10.000 Hz.";
+  if (!catDriveValid(drive)) {
+    message = pulse ? "Sürüşü kontrol edin. İki kenarın toplamı darbe süresini aşamaz." : message;
+  } else if (pulse) {
+    const timing = pulseTimings(drive, drive.frequency);
+    message = `Periyot ${number.format(timing.period * 1000)} ms · Darbe ${number.format(timing.on * 1000)} ms`;
+    if (drive.kind === "bipolar") message += " · Doluluk yarım periyot başına";
+  } else {
+    message += ` Periyot ${number.format(1000 / drive.frequency)} ms.`;
+  }
+  el("cat-drive-message").textContent = message;
+  drawCatWave();
+  return catDriveValid(drive);
+}
+
+function drawCatWave() {
+  const { width, height } = catWaveCanvas.getBoundingClientRect();
+  if (!width || !height) return;
+  const dpr = window.devicePixelRatio || 1;
+  catWaveCanvas.width = Math.round(width * dpr);
+  catWaveCanvas.height = Math.round(height * dpr);
+  const context = catWaveCanvas.getContext("2d");
+  context.scale(dpr, dpr);
+  const drive = savedCatDrive();
+  if (!catDriveValid(drive)) return;
+  const px = phase => 12 + phase * (width - 24);
+  const py = value => height / 2 - value / drive.current * (height / 2 - 14);
+  context.strokeStyle = "#405361";
+  context.beginPath();
+  context.moveTo(px(0), py(0));
+  context.lineTo(px(1), py(0));
+  context.stroke();
+  const samples = Array.from({ length: 201 }, (_, i) => i / 200);
+  if (drive.kind !== "sine") {
+    const { period, slot, rise, on, fall } = pulseTimings(drive, drive.frequency);
+    for (const start of drive.kind === "bipolar" ? [0, slot] : [0]) {
+      for (const t of [start, start + rise, start + on - fall, start + on]) samples.push(t / period);
+    }
+    samples.sort((a, b) => a - b);
+  }
+  context.strokeStyle = "#79ded0";
+  context.lineWidth = 2;
+  context.beginPath();
+  samples.forEach((phase, i) => {
+    const y = py(catCurrent(drive, phase));
+    if (i) context.lineTo(px(phase), y);
+    else context.moveTo(px(phase), y);
+  });
+  context.stroke();
+  const phase = el("cat-field-phase").valueAsNumber;
+  context.fillStyle = "#ffb47a";
+  context.beginPath();
+  context.arc(px(phase), py(catCurrent(drive, phase)), 3.5, 0, 2 * Math.PI);
+  context.fill();
+}
 
 function fittedCat() {
   const span = (a, b) => Math.hypot((a[0] - b[0]) * catImage.width, (a[1] - b[1]) * catImage.height);
@@ -25,17 +134,18 @@ function fittedCat() {
 
 function updateFit() {
   const fit = fittedCat();
-  el("solve-cat-field").disabled = !fit || catFieldBusy;
+  const validSignal = updateCatDrive();
+  el("solve-cat-field").disabled = !fit || !validSignal || catFieldBusy;
   const complete = catMarks.length === 4 || calibratedHeightRatio !== undefined;
   el("photo-fit").textContent = fit ? `Şablon gövdesi: ${photoLength.format(fit.length / 10)} × ${photoLength.format(fit.height / 10)} cm.` :
     complete ? "Ölçüyü ve noktaları kontrol edin. Model aralığı: 15–60 cm uzunluk, 6–30 cm yükseklik." :
       "Gövde yüksekliği fotoğraftaki işaretlerden yaklaşık hesaplanır.";
-  el("cat-field-result").hidden = !catField || !fit ||
+  el("cat-field-result").hidden = !catField || !fit || !validSignal ||
     Math.abs(catField.settings.length - fit.length) > 0.02 || Math.abs(catField.settings.height - fit.height) > 0.02;
   if (!el("cat-field-result").hidden) drawCatField();
 }
 
-function resetCatPhoto(fit) {
+function resetCatPhoto(fit, drive = defaultCatDrive) {
   photoSelection += 1;
   catImage?.close();
   catImage = undefined;
@@ -51,6 +161,7 @@ function resetCatPhoto(fit) {
   el("cat-field-log").hidden = true;
   el("cat-length").value = fit ? fit.length / 10 : "";
   calibratedHeightRatio = fit ? fit.height / fit.length : undefined;
+  setCatDrive(drive);
   updateFit();
 }
 
@@ -165,6 +276,22 @@ el("clear-marks").addEventListener("click", () => {
   updateMarks();
 });
 el("cat-length").addEventListener("input", updateFit);
+el("cat-drive-jump").addEventListener("click", () => {
+  el("cat-drive-settings").scrollIntoView({ block: "center" });
+  el("cat-wave").focus({ preventScroll: true });
+});
+for (const id of Object.values(catDriveInputs)) {
+  el(id).addEventListener("input", () => {
+    const drive = savedCatDrive();
+    if (catDriveValid(drive)) el("cat-field-phase").value = catPeakPhase(drive);
+    updateFit();
+  });
+}
+el("cat-field-peak").addEventListener("click", showCatPeak);
+el("cat-field-phase").addEventListener("input", () => {
+  drawCatWave();
+  drawCatField();
+});
 
 function drawCatField() {
   if (!catField || !catModel) return;
@@ -176,6 +303,11 @@ function drawCatField() {
   const context = fieldCanvas.getContext("2d");
   context.scale(dpr, dpr);
   const grid = catField;
+  const drive = savedCatDrive();
+  if (!catDriveValid(drive)) return;
+  const phase = el("cat-field-phase").valueAsNumber;
+  const current = catCurrent(drive, phase);
+  const phaseFraction = Math.abs(current) / drive.current;
   const [xmin, xmax, ymin, ymax] = grid.extent;
   const lw = grid.settings.length / 300, lh = grid.settings.height / 144;
   const scale = Math.min((width - 100) / ((xmax - xmin) * lw), (height - 36) / ((ymax - ymin) * lh));
@@ -187,7 +319,7 @@ function drawCatField() {
   const rasterContext = raster.getContext("2d");
   const pixels = rasterContext.createImageData(grid.width, grid.height);
   const max = Math.max(...grid.values);
-  grid.values.forEach((value, i) => pixels.data.set([...heatColor(value / max), 255], i * 4));
+  grid.values.forEach((value, i) => pixels.data.set([...heatColor(value / max * phaseFraction), 255], i * 4));
   rasterContext.putImageData(pixels, 0, 0);
   context.save();
   context.beginPath();
@@ -209,18 +341,20 @@ function drawCatField() {
   context.fillRect(left + w + 14, top, 10, h);
   context.fillStyle = "#cbdbe4";
   context.font = "12px system-ui";
-  context.fillText(`${number.format(max)} µT`, left + w + 28, top + 12);
+  context.fillText(`${number.format(max * drive.current)} µT`, left + w + 28, top + 12);
   context.fillText("0", left + w + 28, top + h);
-  el("cat-field-range").textContent = `Alan ölçeği: 0–${number.format(max)} µT. Referans: 100 mm yarıçaplı tek halka, 1 amper-sarım; şablonun altı bobin düzleminden 30 mm yukarıda.`;
+  el("cat-field-time").textContent = `${number.format(1000 * phase / drive.frequency)} ms · ${number.format(current)} A·sarım`;
+  el("cat-field-range").textContent = `Renk ölçeği tepe uyarımı için sabit: 0–${number.format(max * drive.current)} µT. Elmer birim alanı |anlık uyarım| ile ölçeklenir.`;
 }
 
 new ResizeObserver(drawPhoto).observe(photo);
 new ResizeObserver(drawCatField).observe(fieldCanvas);
+new ResizeObserver(drawCatWave).observe(catWaveCanvas);
 
 el("cat-field-form").addEventListener("submit", async (event) => {
   event.preventDefault();
   const fit = fittedCat();
-  if (!fit || catFieldBusy) return;
+  if (!fit || !catDriveValid(savedCatDrive()) || catFieldBusy) return;
   const generation = photoSelection;
   catFieldBusy = true;
   catField = undefined;

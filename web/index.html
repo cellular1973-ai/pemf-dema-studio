@@ -77,7 +77,10 @@
   <main id="cat-page" hidden>
     <div class="project-heading">
       <div><p class="eyebrow">YETİŞKİN KEDİ · SFENKS POZİSYONU</p><h1 id="cat-title">Yetişkin kedi – Sfenks</h1><p class="muted">Parametrik vücut geometrisi · mm</p></div>
-      <button id="save-cat" class="quiet" type="button">Projeyi kaydet</button>
+      <div class="top-actions">
+        <button id="cat-drive-jump" class="quiet" type="button">Frekans ve darbe</button>
+        <button id="save-cat" class="quiet" type="button">Projeyi kaydet</button>
+      </div>
     </div>
     <div class="cat-workspace">
       <section class="panel viewer" aria-labelledby="cat-view-title">
@@ -129,7 +132,29 @@
           <label for="cat-length">Omuz–sağrı uzunluğu (cm)</label>
           <div class="input-unit"><input id="cat-length" type="number" min="15" max="60" step="any" required><span>cm</span></div>
           <p id="photo-fit" class="photo-note muted">Gövde yüksekliği fotoğraftaki işaretlerden yaklaşık hesaplanır.</p>
-          <p class="photo-note muted">Elmer FEM, örnek tek halka bobinin manyetik alanını hesaplar. Harita sayısal vücut şablonunun yan izdüşümünde gösterilir. Doku içi E alanı ve tedavi ayarı hesaplanmaz.</p>
+          <fieldset class="pulse-fields" id="cat-drive-settings">
+            <legend>Frekans ve darbe sinyali</legend>
+            <label for="cat-wave">Dalga biçimi</label>
+            <select id="cat-wave">
+              <option value="sine">Sinüs</option>
+              <option value="unipolar">Tek kutuplu trapez darbe</option>
+              <option value="bipolar">Çift kutuplu trapez darbe</option>
+            </select>
+            <div class="fields">
+              <div><label for="cat-frequency">Frekans</label><div class="input-unit"><input id="cat-frequency" type="number" min="1" max="10000" step="any" value="100" required><span>Hz</span></div></div>
+              <div><label for="cat-current">Tepe uyarımı</label><div class="input-unit"><input id="cat-current" type="number" min="0.01" max="10" step="any" value="1" required><span>A·sarım</span></div></div>
+            </div>
+            <div id="cat-pulse-controls" hidden>
+              <div class="fields">
+                <div><label for="cat-duty">Doluluk</label><div class="input-unit"><input id="cat-duty" type="number" min="0.1" max="100" step="any" value="25" required disabled><span>%</span></div></div>
+                <div><label for="cat-rise">Yükselme</label><div class="input-unit"><input id="cat-rise" type="number" min="0.001" step="any" value="0.5" required disabled><span>ms</span></div></div>
+                <div><label for="cat-fall">Düşme</label><div class="input-unit"><input id="cat-fall" type="number" min="0.001" step="any" value="0.5" required disabled><span>ms</span></div></div>
+              </div>
+            </div>
+            <canvas id="cat-wave-plot" aria-label="Bir periyotta bobin uyarımının önizlemesi"></canvas>
+            <p id="cat-drive-message" class="field-help" role="status"></p>
+          </fieldset>
+          <p class="photo-note muted">Elmer, örnek halka bobinin birim statik B alanını çözer. Dalga biçimi bu haritayı zamana ve anlık uyarıma göre ölçekler. Doku içi E alanı hesaplanmaz.</p>
           <button class="primary" id="solve-cat-field" type="submit" disabled>Elmer ile B alanını hesapla</button>
           <p id="cat-field-status" class="photo-note" role="status"></p>
           <a id="cat-field-log" hidden>Elmer günlüğü</a>
@@ -137,6 +162,12 @@
       </div>
       <div id="cat-field-result" class="photo-result" hidden>
         <h3>Manyetik akı yoğunluğu |B|</h3>
+        <div class="profile-controls time-controls cat-field-time">
+          <label for="cat-field-phase">Periyot içindeki zaman</label>
+          <input id="cat-field-phase" type="range" min="0" max="1" step="any" value="0.25">
+          <output id="cat-field-time" for="cat-field-phase"></output>
+          <button id="cat-field-peak" type="button" class="quiet">Tepeye git</button>
+        </div>
         <canvas id="cat-field-map" aria-label="Kedinin tahmini yan izdüşümünde Elmer manyetik alan haritası"></canvas>
         <p id="cat-field-range" class="muted"></p>
       </div>
