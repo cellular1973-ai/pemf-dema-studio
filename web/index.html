@@ -28,6 +28,7 @@
       </div>
       <button type="button" id="nav-home" class="nav-button" aria-current="page">Ana ekran</button>
       <button type="button" id="nav-work" class="nav-button">Model çalışma alanı</button>
+      <button type="button" id="nav-results" class="nav-button">Sonuçlar</button>
     </nav>
     <div class="top-actions">
       <span id="solver" class="solver" role="status">Elmer kontrol ediliyor</span>
@@ -123,7 +124,7 @@
           <label for="cat-photo">Yandan fotoğraf</label>
           <p class="muted photo-note">Kediyi dinlenirken, gövdesi kadraja sığacak şekilde yandan çekin. Omuz, sağrı, sırt ve karın çizgisi görünsün.</p>
           <input id="cat-photo" type="file" accept="image/jpeg,image/png,image/webp">
-          <p class="muted photo-note">Fotoğraf tarayıcınızda kalır. Hesap için yalnızca iki gövde ölçüsü kullanılır.</p>
+          <p class="muted photo-note">Fotoğraf tarayıcınızda kalır. Hesap için fotoğraftan çıkarılan gövde ölçüleri kullanılır.</p>
           <canvas id="photo-canvas" tabindex="0" aria-label="Fotoğrafta ölçü noktalarını işaretleyin. Klavyede ok tuşlarıyla ilerleyin, Enter ile işaretleyin." hidden></canvas>
           <p id="photo-marks" class="muted" aria-live="polite"></p>
           <button id="clear-marks" class="quiet" type="button" hidden>İşaretleri sıfırla</button>
@@ -172,21 +173,71 @@
           <a id="cat-field-log" hidden>Elmer günlüğü</a>
         </form>
       </div>
-      <div id="cat-field-result" class="photo-result" hidden>
-        <h3>Manyetik akı yoğunluğu |B|</h3>
-        <div class="profile-controls time-controls cat-field-time">
-          <label for="cat-field-phase">Periyot içindeki zaman</label>
-          <input id="cat-field-phase" type="range" min="0" max="1" step="any" value="0.25">
-          <output id="cat-field-time" for="cat-field-phase"></output>
-          <select id="cat-field-view" aria-label="Alan haritasının görünümü"><option value="side">Yan görünüm</option><option value="top" disabled>Üst görünüm</option></select>
-          <button id="cat-field-peak" type="button" class="quiet">Tepeye git</button>
-        </div>
-        <canvas id="cat-field-map" aria-label="Kedinin tahmini yan izdüşümünde Elmer manyetik alan haritası"></canvas>
-        <p id="cat-field-range" class="muted"></p>
-        <p class="photo-note muted">Açık renkler daha yüksek, koyu renkler daha düşük B değerlerini gösterir. Birim µT’dir. Haritayı veteriner hekiminizle değerlendirirken bobin modelini ve akım ayarını birlikte paylaşın.</p>
-      </div>
     </section>
     <p id="cat-notice" class="notice" role="status"></p>
+  </main>
+  <main id="cat-results-page" hidden>
+    <div class="project-heading">
+      <div><h1 id="cat-results-title" tabindex="-1">Sonuçlar</h1><p id="cat-results-project" class="muted"></p></div>
+    </div>
+    <section id="cat-results-empty" class="panel cat-results-empty" aria-labelledby="cat-results-empty-title">
+      <h2 id="cat-results-empty-title">Alan haritası henüz hazır değil</h2>
+      <p id="cat-results-status" class="muted" role="status">Alan haritasını görmek için model çalışma alanında bir Elmer hesabı başlatın.</p>
+      <button id="cat-results-go" type="button" class="primary">Hesaplamaya git</button>
+    </section>
+    <div id="cat-field-result" class="cat-results-grid" hidden>
+      <section class="panel cat-result-map" aria-labelledby="cat-map-title">
+        <div class="panel-header">
+          <h2 id="cat-map-title">Manyetik alan haritası |B|</h2>
+          <div class="cat-map-actions">
+            <select id="cat-field-view" aria-label="Alan haritasının görünümü"><option value="side">Yan görünüm</option><option value="top" disabled>Üst görünüm</option></select>
+            <details id="cat-export-menu" class="cat-export-menu">
+              <summary class="quiet">Dışa aktar <span aria-hidden="true">⌄</span></summary>
+              <div class="file-actions">
+                <button id="cat-export-png" type="button">Haritayı PNG indir</button>
+                <button id="cat-export-csv" type="button">Veriyi CSV indir</button>
+              </div>
+            </details>
+          </div>
+        </div>
+        <div class="cat-map-content">
+          <canvas id="cat-field-map" aria-label="Kedinin tahmini yan izdüşümünde Elmer manyetik alan haritası"></canvas>
+          <p id="cat-field-range" class="muted"></p>
+        </div>
+      </section>
+      <section class="panel cat-result-drive" aria-labelledby="cat-result-drive-title">
+        <div class="panel-header"><h2 id="cat-result-drive-title">Sürüş sinyali ve zaman</h2></div>
+        <div class="cat-map-content">
+          <canvas id="cat-result-wave" aria-label="Bir periyotta bobin akımı ve seçili zaman"></canvas>
+          <div class="profile-controls time-controls cat-field-time">
+            <label for="cat-field-phase">Periyot içindeki zaman</label>
+            <input id="cat-field-phase" type="range" min="0" max="1" step="any" value="0.25">
+            <output id="cat-field-time" for="cat-field-phase"></output>
+            <button id="cat-field-peak" type="button" class="quiet">Tepeye git</button>
+          </div>
+        </div>
+      </section>
+      <aside class="panel cat-result-info" aria-labelledby="cat-result-summary-title">
+        <div class="panel-header"><h2 id="cat-result-summary-title">Hesap özeti</h2></div>
+        <dl class="setup-details cat-result-metrics">
+          <div><dt>Bobin</dt><dd id="cat-result-coil"></dd></div>
+          <div><dt>Sarım</dt><dd id="cat-result-turns"></dd></div>
+          <div><dt>Frekans</dt><dd id="cat-result-frequency"></dd></div>
+          <div><dt>Dalga biçimi</dt><dd id="cat-result-kind"></dd></div>
+          <div><dt>Tepe bobin akımı</dt><dd id="cat-result-current"></dd></div>
+        </dl>
+        <div class="cat-result-limits">
+          <h2>Model sınırları</h2>
+          <p class="muted">Elmer, havadaki statik manyetik alanı hesaplar. Seçilen sinyal bu alanı zamanla ölçekler. Klinik değerlendirme veteriner hekime aittir.</p>
+        </div>
+        <details>
+          <summary>Elmer ve analitik denetim</summary>
+          <p id="cat-result-axis"></p>
+          <a id="cat-result-log">Elmer günlüğünü aç</a>
+        </details>
+      </aside>
+    </div>
+    <p id="cat-results-notice" class="notice" role="status"></p>
   </main>
   <main id="work-page" hidden>
     <div class="project-heading">
@@ -271,7 +322,7 @@
         <p id="pulse-warning" class="notice error" role="status"></p>
       </section>
       <section class="panel results" aria-labelledby="result-title">
-        <div class="panel-header"><h2 id="result-title">Sonuçlar</h2><button type="button" id="export" class="quiet">CSV indir</button></div>
+        <div class="panel-header"><h2 id="result-title" tabindex="-1">Sonuçlar</h2><button type="button" id="export" class="quiet">CSV indir</button></div>
         <div class="metrics">
           <div><span>Çözüm</span><strong id="result-label">—</strong><small id="result-settings"></small></div>
           <div><span>Bobin ekseninde |B|</span><strong id="b-metric">—</strong><small>z = 12 mm · harmonik genlik normu</small></div>

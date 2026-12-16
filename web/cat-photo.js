@@ -4,6 +4,7 @@ const photo = el("photo-canvas");
 const topPhoto = el("top-photo-canvas");
 const fieldCanvas = el("cat-field-map");
 const catWaveCanvas = el("cat-wave-plot");
+const resultWaveCanvas = el("cat-result-wave");
 const markNames = ["Omuz ucu", "Sağrı ucu", "Sırt seviyesi", "Karın seviyesi"];
 const topMarkNames = ["Omuz ucu", "Sağrı ucu", "Gövdenin sol kenarı", "Gövdenin sağ kenarı"];
 const photoLength = new Intl.NumberFormat("tr-TR", { maximumFractionDigits: 1 });
@@ -16,6 +17,7 @@ let markCursor = [0.5, 0.5];
 let calibratedHeightRatio;
 let catField;
 let catFieldBusy = false;
+let catRunProblem = "";
 let photoSelection = 0;
 let topSelection = 0;
 let topImage;
@@ -65,8 +67,7 @@ function catPeakPhase(drive) {
 function showCatPeak() {
   const drive = savedCatDrive();
   if (catDriveValid(drive)) el("cat-field-phase").value = catPeakPhase(drive);
-  drawCatWave();
-  if (!el("cat-field-result").hidden) drawCatField();
+  drawCatResultTime();
 }
 
 function setCatDrive(drive) {
@@ -94,13 +95,13 @@ function updateCatDrive() {
   return catDriveValid(drive);
 }
 
-function drawCatWave() {
-  const { width, height } = catWaveCanvas.getBoundingClientRect();
+function drawCatWave(target = catWaveCanvas) {
+  const { width, height } = target.getBoundingClientRect();
   if (!width || !height) return;
   const dpr = window.devicePixelRatio || 1;
-  catWaveCanvas.width = Math.round(width * dpr);
-  catWaveCanvas.height = Math.round(height * dpr);
-  const context = catWaveCanvas.getContext("2d");
+  target.width = Math.round(width * dpr);
+  target.height = Math.round(height * dpr);
+  const context = target.getContext("2d");
   context.scale(dpr, dpr);
   const drive = savedCatDrive();
   if (!catDriveValid(drive)) return;
@@ -159,10 +160,30 @@ function updateFit() {
   el("photo-fit").textContent = fit ? `Gövde: ${photoLength.format(fit.length / 10)} cm uzunluk, ${photoLength.format(fit.height / 10)} cm yükseklik${fit.width ? `, ${photoLength.format(fit.width / 10)} cm genişlik` : ""}.` :
     complete ? "Model aralığı 15–60 cm uzunluk, 6–30 cm yükseklik ve üstten fotoğraf kullanıldığında 5–30 cm genişliktir." :
       "Gövde yüksekliği fotoğraftaki işaretlerden yaklaşık hesaplanır.";
-  el("cat-field-result").hidden = !catField || !fit || !validSignal || catField.settings.coil !== fit.coil ||
-    Math.abs(catField.settings.length - fit.length) > 0.02 || Math.abs(catField.settings.height - fit.height) > 0.02 ||
-    Math.abs((catField.settings.width ?? 0) - (fit.width ?? 0)) > 0.02;
-  if (!el("cat-field-result").hidden) drawCatField();
+  const matches = catField && fit && validSignal && catField.settings.coil === fit.coil &&
+    Math.abs(catField.settings.length - fit.length) <= 0.02 && Math.abs(catField.settings.height - fit.height) <= 0.02 &&
+    Math.abs((catField.settings.width ?? 0) - (fit.width ?? 0)) <= 0.02;
+  el("cat-field-result").hidden = !matches;
+  el("cat-results-empty").hidden = Boolean(matches);
+  if (activeWorkspace === "cat") el("menu-export").disabled = !matches;
+  el("cat-results-status").textContent = catFieldBusy ? "Elmer hesabı sürüyor. Harita hazır olduğunda burada görünür." :
+    catRunProblem || (catField ? "Geçerli ölçüleri ve sürüş ayarlarını kontrol edin. Bobin veya ölçüler değiştiyse alanı yeniden hesaplayın." :
+      "Alan haritasını görmek için model çalışma alanında bir Elmer hesabı başlatın.");
+  if (matches) updateCatResultSummary();
+}
+
+function updateCatResultSummary() {
+  const drive = savedCatDrive();
+  el("cat-result-coil").textContent = catField.settings.coil === "ring-200" ? "Dairesel bobin" : "Dairesel referans halka";
+  el("cat-result-turns").textContent = number.format(catField.turns);
+  el("cat-result-frequency").textContent = `${number.format(drive.frequency)} Hz`;
+  el("cat-result-kind").textContent = el("cat-wave").selectedOptions[0].textContent;
+  el("cat-result-current").textContent = `${number.format(drive.current)} A`;
+  const difference = 100 * Math.abs(catField.axisB / catField.axisCheck - 1);
+  el("cat-result-axis").textContent = `Elmer hesabı tamamlandı. Bobin ekseninde, bobin düzleminden 30 mm yukarıda, ` +
+    `1 amper-sarım için Elmer ${number.format(catField.axisB)} µT, analitik halka hesabı ${number.format(catField.axisCheck)} µT. ` +
+    `Fark %${number.format(difference)}.`;
+  drawCatResultTime();
 }
 
 function resetCatPhoto(fit, drive = defaultCatDrive) {
@@ -171,6 +192,7 @@ function resetCatPhoto(fit, drive = defaultCatDrive) {
   catImage = undefined;
   catMarks = [];
   catField = undefined;
+  catRunProblem = "";
   photoBox = undefined;
   markCursor = [0.5, 0.5];
   el("cat-photo").value = "";
@@ -192,6 +214,8 @@ function resetCatPhoto(fit, drive = defaultCatDrive) {
   el("clear-top-marks").hidden = true;
   el("top-photo-marks").textContent = "";
   el("cat-field-view").value = "side";
+  el("cat-export-menu").open = false;
+  el("cat-results-notice").textContent = "";
   calibratedWidthRatio = fit?.width ? fit.width / fit.length : undefined;
   el("cat-coil").value = fit ? (fit.coil ?? "reference") : "ring-200";
   setCatDrive(drive);
@@ -282,6 +306,7 @@ el("cat-photo").addEventListener("change", async (event) => {
     catImage = image;
     catMarks = [];
     catField = undefined;
+    catRunProblem = "";
     calibratedHeightRatio = undefined;
     markCursor = [0.5, 0.5];
     photo.hidden = false;
@@ -358,6 +383,11 @@ el("clear-top-marks").addEventListener("click", () => {
 });
 el("cat-coil").addEventListener("change", updateFit);
 el("cat-field-view").addEventListener("change", drawCatField);
+el("cat-results-go").addEventListener("click", () => {
+  setPage("work");
+  el("photo-title").scrollIntoView({ block: "start" });
+  el("cat-photo").focus({ preventScroll: true });
+});
 photo.addEventListener("keydown", (event) => {
   if (catMarks.length === 4) return;
   const movement = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
@@ -391,10 +421,13 @@ for (const id of Object.values(catDriveInputs)) {
   });
 }
 el("cat-field-peak").addEventListener("click", showCatPeak);
-el("cat-field-phase").addEventListener("input", () => {
+el("cat-field-phase").addEventListener("input", drawCatResultTime);
+
+function drawCatResultTime() {
   drawCatWave();
+  drawCatWave(resultWaveCanvas);
   drawCatField();
-});
+}
 
 function drawCatField() {
   if (!catField || !catModel) return;
@@ -405,6 +438,8 @@ function drawCatField() {
   fieldCanvas.height = Math.round(height * dpr);
   const context = fieldCanvas.getContext("2d");
   context.scale(dpr, dpr);
+  context.fillStyle = "#111a23";
+  context.fillRect(0, 0, width, height);
   const grid = catField;
   const upper = el("cat-field-view").value === "top" && grid.top;
   const slice = upper || grid;
@@ -459,7 +494,43 @@ function drawCatField() {
 new ResizeObserver(drawPhoto).observe(photo);
 new ResizeObserver(drawTopPhoto).observe(topPhoto);
 new ResizeObserver(drawCatField).observe(fieldCanvas);
-new ResizeObserver(drawCatWave).observe(catWaveCanvas);
+new ResizeObserver(() => drawCatWave()).observe(catWaveCanvas);
+new ResizeObserver(() => drawCatWave(resultWaveCanvas)).observe(resultWaveCanvas);
+
+el("cat-export-png").addEventListener("click", () => {
+  el("cat-export-menu").open = false;
+  if (el("cat-results-page").hidden || el("cat-field-result").hidden) return;
+  const view = el("cat-field-view").value === "top" ? "ust" : "yan";
+  drawCatField();
+  fieldCanvas.toBlob((image) => {
+    if (image) download(`kedi-alan-haritasi-${view}.png`, image, "image/png");
+    else notice("Alan haritası PNG olarak oluşturulamadı.", true);
+  });
+});
+
+el("cat-export-csv").addEventListener("click", () => {
+  el("cat-export-menu").open = false;
+  if (el("cat-field-result").hidden) return;
+  const grid = catField;
+  const isTop = el("cat-field-view").value === "top" && Boolean(grid.top);
+  const slice = isTop ? grid.top : grid;
+  const [xmin, xmax, ymin, ymax] = slice.extent;
+  const drive = savedCatDrive();
+  const phase = el("cat-field-phase").valueAsNumber;
+  const current = catCurrent(drive, phase);
+  const time = 1000 * phase / drive.frequency;
+  const ampTurns = Math.abs(current) * grid.turns;
+  const rows = ["slice,model_x_mm,model_y_mm,model_z_mm,slice_height_from_coil_mm,time_ms,current_A,coil,turns,frequency_Hz,waveform,peak_current_A,B_uT"];
+  for (const [index, value] of slice.values.entries()) {
+    const x = (xmin + (xmax - xmin) * (index % grid.width) / (grid.width - 1)) * grid.settings.length / 300;
+    const row = Math.floor(index / grid.width) / (grid.height - 1);
+    const y = isTop ? "" : -(ymax - (ymax - ymin) * row) * grid.settings.height / 144;
+    const z = isTop ? (ymin + (ymax - ymin) * row) * grid.settings.width / 144 : "";
+    rows.push([isTop ? "top" : "side", x, y, z, isTop ? slice.heightMm : "", time, current,
+      grid.settings.coil, grid.turns, drive.frequency, drive.kind, drive.current, value * ampTurns].join(","));
+  }
+  download(`kedi-alan-verisi-${isTop ? "ust" : "yan"}.csv`, rows.join("\n") + "\n", "text/csv;charset=utf-8");
+});
 
 el("cat-field-form").addEventListener("submit", async (event) => {
   event.preventDefault();
@@ -468,6 +539,8 @@ el("cat-field-form").addEventListener("submit", async (event) => {
   const generation = photoSelection;
   catFieldBusy = true;
   catField = undefined;
+  catRunProblem = "";
+  el("cat-results-notice").textContent = "";
   el("cat-field-log").hidden = true;
   updateFit();
   const status = el("cat-field-status");
@@ -481,6 +554,7 @@ el("cat-field-form").addEventListener("submit", async (event) => {
       const job = await api(endpoint);
       if (generation === photoSelection) status.textContent = job.message;
       if (job.state === "failed") {
+        if (generation === photoSelection) catRunProblem = job.message;
         if (generation === photoSelection && job.log) {
           el("cat-field-log").href = endpoint + "/log";
           el("cat-field-log").hidden = false;
@@ -491,6 +565,7 @@ el("cat-field-form").addEventListener("submit", async (event) => {
         const result = await api(endpoint + "/result");
         if (generation === photoSelection) {
           catField = result;
+          el("cat-result-log").href = endpoint + "/log";
           el("cat-field-view").options[1].disabled = !result.top;
           el("cat-field-view").value = "side";
         }
@@ -499,9 +574,11 @@ el("cat-field-form").addEventListener("submit", async (event) => {
       await new Promise(resolve => setTimeout(resolve, 750));
     }
   } catch (error) {
-    if (generation === photoSelection) status.textContent = error.message;
+    if (generation === photoSelection) status.textContent = catRunProblem = error.message;
   } finally {
     catFieldBusy = false;
     updateFit();
+    if (generation === photoSelection && activeWorkspace === "cat" && currentPage === "work" &&
+        !el("cat-field-result").hidden) openResults();
   }
 });

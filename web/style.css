@@ -124,12 +124,29 @@ kbd { color: #b4c3cc; font: .75rem "Cascadia Mono", monospace; white-space: nowr
 #cat-current { padding-right: 66px; }
 #cat-pulse-controls .fields { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 #cat-wave-plot { height: 100px; margin-top: 9px; background: var(--plot); border-radius: 5px; }
-.cat-field-time { margin-bottom: 8px; border: 0; padding-inline: 0; }
+.cat-results-empty { padding: clamp(20px, 5vw, 42px); }
+.cat-results-empty h2 { font-size: 1.2rem; }
+.cat-results-empty p { margin: 7px 0 16px; }
+.cat-results-empty button { width: auto; }
+.cat-results-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(240px, 290px); grid-template-areas: "map info" "drive info"; gap: 15px; align-items: start; }
+.cat-result-map { grid-area: map; }
+.cat-result-drive { grid-area: drive; }
+.cat-result-info { grid-area: info; }
+.cat-map-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.cat-map-actions select { width: auto; font-size: .86rem; padding: 6px 8px; }
+.cat-export-menu { position: relative; margin: 0; }
+.cat-export-menu summary { display: block; }
+.cat-export-menu .file-actions { width: 175px; left: auto; right: 0; }
+.cat-map-content { padding: 12px 16px 14px; }
+.cat-field-time { margin-top: 6px; border: 0; padding-inline: 0; }
 .cat-field-time output { min-width: 126px; }
-.photo-result { padding: 0 16px 16px; }
-.photo-result h3 { margin-block: 8px; font-size: 1rem; }
+#cat-result-wave { height: 110px; background: var(--plot); border-radius: 8px; }
 #cat-field-map { height: clamp(220px, 44vh, 440px); background: var(--plot); border-radius: 8px; }
-#cat-field-range { margin-top: 10px; }
+#cat-field-range { margin-top: 10px; font-size: .87rem; }
+.cat-result-metrics { margin: 4px 16px 0; }
+.cat-result-limits { margin: 15px 16px; }
+.cat-result-limits p, .cat-result-info details { font-size: .86rem; }
+.cat-result-limits p { margin-top: 5px; }
 .home-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 16px; }
 .home-panel { padding: 20px; }
 .home-panel h2 { font-size: 1.06rem; }
@@ -166,16 +183,19 @@ dialog label { margin-top: 12px; }
   .workspace:has(#pulse-summary:not([hidden])) { grid-template-areas: "setup" "viewer" "pulse" "result"; }
   .topbar { flex-wrap: wrap; padding: 10px 14px; }
   main { padding: 19px 14px; }
-  .main-nav { margin-left: 0; }
+  .main-nav { margin-left: 0; flex-wrap: wrap; }
   .hero { grid-template-columns: 1fr 1fr; }
   .home-panel { padding: 15px; }
   .cat-workspace { grid-template-columns: 1fr; grid-template-areas: "viewer" "setup"; }
   .photo-layout { grid-template-columns: 1fr; }
+  .cat-results-grid { grid-template-columns: minmax(0, 1fr); grid-template-areas: "map" "drive" "info"; }
 }
 @media (max-width: 540px) {
   .metrics { grid-template-columns: 1fr; }
   .metrics div + div { border-left: 0; padding: 10px 0 0; border-top: 1px solid var(--line); }
   .top-actions { flex-wrap: wrap; }
+  .topbar > .main-nav { order: 3; width: 100%; gap: 2px; }
+  .main-nav .nav-button { padding-inline: 7px; }
   .caption { align-items: flex-start; }
   .hero, .home-grid { grid-template-columns: 1fr; }
   .hero-copy { padding: 20px 16px 4px; }

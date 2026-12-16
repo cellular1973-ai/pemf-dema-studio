@@ -12,6 +12,7 @@ let geometry = [];
 let catModel;
 let catView = "side";
 let activeWorkspace = "cat";
+let currentPage = "home";
 let reference;
 let result;
 let measurements = {};
@@ -35,22 +36,38 @@ async function api(url, options) {
 }
 
 function notice(text, error = false) {
-  const message = el(!el("home-page").hidden ? "home-notice" : activeWorkspace === "cat" ? "cat-notice" : "notice");
+  const message = el(currentPage === "home" ? "home-notice" : activeWorkspace === "coil" ? "notice" :
+    currentPage === "results" ? "cat-results-notice" : "cat-notice");
   message.textContent = text;
   message.classList.toggle("error", error);
 }
 
 function setPage(page) {
+  const changed = page !== currentPage;
+  currentPage = page;
   const home = page === "home";
-  if (el("home-page").hidden === home) window.scrollTo(0, 0);
+  const cat = activeWorkspace === "cat";
   el("home-page").hidden = !home;
-  el("work-page").hidden = home || activeWorkspace !== "coil";
-  el("cat-page").hidden = home || activeWorkspace !== "cat";
-  el("menu-export").disabled = activeWorkspace === "cat";
-  el(home ? "nav-home" : "nav-work").setAttribute("aria-current", "page");
-  el(home ? "nav-work" : "nav-home").removeAttribute("aria-current");
-  if (home || activeWorkspace === "cat") renderCat();
-  else draw();
+  el("work-page").hidden = home || cat;
+  el("cat-page").hidden = !cat || page !== "work";
+  el("cat-results-page").hidden = !cat || page !== "results";
+  el("menu-export").disabled = cat ? el("cat-field-result").hidden : !result;
+  for (const name of ["home", "work", "results"]) {
+    const button = el(`nav-${name}`);
+    if (name === page) button.setAttribute("aria-current", "page");
+    else button.removeAttribute("aria-current");
+  }
+  if (changed) window.scrollTo(0, 0);
+  if (page === "results" && cat) el("cat-results-project").textContent = projectName;
+  if (page === "work" && cat) renderCat();
+  if (!home && !cat) draw();
+}
+
+function openResults() {
+  setPage("results");
+  const heading = el(activeWorkspace === "cat" ? "cat-results-title" : "result-title");
+  heading.focus({ preventScroll: true });
+  if (activeWorkspace === "coil") heading.scrollIntoView({ block: "start" });
 }
 
 function settings() {
@@ -765,12 +782,14 @@ el("save-form").addEventListener("submit", (event) => {
   if (!name) return;
   projectName = name;
   el(activeWorkspace === "cat" ? "cat-title" : "work-title").textContent = projectName;
+  if (activeWorkspace === "cat") el("cat-results-project").textContent = projectName;
   el("save-dialog").close();
   saveProject();
 });
 el("cancel-save").addEventListener("click", () => el("save-dialog").close());
 for (const id of ["nav-home", "brand-home"]) el(id).addEventListener("click", () => setPage("home"));
 el("nav-work").addEventListener("click", () => setPage("work"));
+el("nav-results").addEventListener("click", openResults);
 for (const id of ["hero-new", "menu-new"]) el(id).addEventListener("click", () => {
   closeMenu();
   setPage("home");
@@ -819,6 +838,10 @@ el("export").addEventListener("click", () => {
 });
 el("menu-export").addEventListener("click", () => {
   closeMenu();
+  if (activeWorkspace === "cat") {
+    el("cat-export-csv").click();
+    return;
+  }
   el(view === "drive" && comparison ? "export-pulse" : "export").click();
 });
 el("export-pulse").addEventListener("click", () => {
