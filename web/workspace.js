@@ -196,7 +196,6 @@ function drawGeometry(width, height) {
 }
 
 function renderCat() {
-  drawCatModel(el("home-cat"), catModel, "side", "", true);
   drawCatModel(el("cat-canvas"), catModel, catView, el("cat-region").value);
   el("cat-placement-detail").textContent = CAT_PLACEMENTS[el("cat-placement").value];
   el("cat-caption").textContent = `${CAT_VIEWS[catView][0].toLocaleUpperCase("tr")}${CAT_VIEWS[catView].slice(1)} görünüm · Vücut koordinatları · mm`;
@@ -207,7 +206,6 @@ function renderCat() {
 }
 
 const catResize = new ResizeObserver(renderCat);
-catResize.observe(el("home-cat"));
 catResize.observe(el("cat-canvas"));
 for (const button of document.querySelectorAll("[data-cat-view]")) {
   button.addEventListener("click", () => {

@@ -107,9 +107,9 @@ kbd { color: #b4c3cc; font: .75rem "Cascadia Mono", monospace; white-space: nowr
 .hero-actions { display: flex; gap: 9px; margin-top: 26px; flex-wrap: wrap; }
 .hero-actions .primary { width: auto; padding-inline: 16px; }
 .hero-actions .quiet { padding-inline: 13px; border-color: #49606b; }
-.hero-model { position: relative; min-width: 0; }
-.hero-model canvas { height: 310px; }
-.hero-model > span { position: absolute; bottom: 17px; left: 0; right: 0; text-align: center; color: #c3d8de; font: 11px "Cascadia Mono", monospace; letter-spacing: .06em; }
+.hero-model { display: grid; justify-items: center; gap: 6px; min-width: 0; margin: 0; padding: 10px 16px 15px; }
+.hero-model img { display: block; width: 100%; height: 275px; object-fit: contain; filter: drop-shadow(0 13px 15px #0a1017b3); }
+.hero-model figcaption { text-align: center; color: #c3d8de; font: 11px "Cascadia Mono", monospace; letter-spacing: .06em; }
 .cat-workspace { display: grid; grid-template-columns: minmax(0, 1fr) 322px; grid-template-areas: "viewer setup"; gap: 15px; align-items: start; }
 #cat-placement-detail { font-size: .85rem; margin-top: 10px; min-height: 3em; }
 #cat-notice { margin-top: 12px; }
@@ -179,7 +179,7 @@ dialog label { margin-top: 12px; }
   .caption { align-items: flex-start; }
   .hero, .home-grid { grid-template-columns: 1fr; }
   .hero-copy { padding: 20px 16px 4px; }
-  .hero-model canvas { height: 205px; }
+  .hero-model img { height: 205px; }
   .home-panel fieldset { grid-template-columns: 1fr; }
   .file-actions { width: min(268px, 90vw); }
 }

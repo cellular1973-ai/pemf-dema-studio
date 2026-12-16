@@ -169,6 +169,7 @@ class Handler(BaseHTTPRequestHandler):
         "/waveforms.js": (ROOT / "web/waveforms.js", "text/javascript; charset=utf-8"),
         "/cat-model.js": (ROOT / "web/cat-model.js", "text/javascript; charset=utf-8"),
         "/cat-photo.js": (ROOT / "web/cat-photo.js", "text/javascript; charset=utf-8"),
+        "/cat-hero.webp": (ROOT / "web/cat-hero.webp", "image/webp"),
         "/api/cat-model": (MODEL / "cat-sphinx.json", "application/json"),
         "/api/reference": (MODEL / "reference.json", "application/json"),
         "/api/geometry": (MODEL / "geometry.json", "application/json"),

@@ -55,7 +55,7 @@ function hull(points) {
   return [...edge(sorted), ...edge(sorted.reverse())];
 }
 
-function drawCatModel(canvas, model, view, region = "", hero = false) {
+function drawCatModel(canvas, model, view, region = "") {
   if (!model) return;
   const { width, height } = canvas.getBoundingClientRect();
   if (!width || !height) return;
@@ -78,7 +78,7 @@ function drawCatModel(canvas, model, view, region = "", hero = false) {
   const x = (value) => width / 2 + (value - (xmin + xmax) / 2) * scale;
   const y = (value) => height / 2 - 6 + (value - (ymin + ymax) / 2) * scale;
   context.strokeStyle = "#314854";
-  context.globalAlpha = hero ? 0.43 : 0.58;
+  context.globalAlpha = 0.58;
   for (let i = 15; i < Math.max(width, height); i += 25) {
     context.beginPath();
     context.moveTo(i, 0);
@@ -102,7 +102,6 @@ function drawCatModel(canvas, model, view, region = "", hero = false) {
     context.fill();
     context.stroke();
   }
-  if (hero) return;
   const start = width - 30 - 50 * scale;
   const bottom = height - 23;
   context.strokeStyle = "#9aeadacc";
