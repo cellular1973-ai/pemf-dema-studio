@@ -1,9 +1,11 @@
 "use strict";
 
 const photo = el("photo-canvas");
+const topPhoto = el("top-photo-canvas");
 const fieldCanvas = el("cat-field-map");
 const catWaveCanvas = el("cat-wave-plot");
 const markNames = ["Omuz ucu", "Sağrı ucu", "Sırt seviyesi", "Karın seviyesi"];
+const topMarkNames = ["Omuz ucu", "Sağrı ucu", "Gövdenin sol kenarı", "Gövdenin sağ kenarı"];
 const photoLength = new Intl.NumberFormat("tr-TR", { maximumFractionDigits: 1 });
 const defaultCatDrive = { ...DEFAULT_PULSE, kind: "sine", frequency: 100, current: 1 };
 const catDriveInputs = { kind: "cat-wave", frequency: "cat-frequency", current: "cat-current", duty: "cat-duty", rise: "cat-rise", fall: "cat-fall" };
@@ -15,6 +17,17 @@ let calibratedHeightRatio;
 let catField;
 let catFieldBusy = false;
 let photoSelection = 0;
+let topSelection = 0;
+let topImage;
+let topBox;
+let topMarks = [];
+let topCursor = [0.5, 0.5];
+let calibratedWidthRatio;
+
+function photoRatio(image, marks) {
+  const span = (a, b) => Math.hypot((a[0] - b[0]) * image.width, (a[1] - b[1]) * image.height);
+  return span(marks[2], marks[3]) / span(marks[0], marks[1]);
+}
 
 function getCatDrive() {
   return Object.fromEntries(Object.entries(catDriveInputs).map(([key, id]) => [
@@ -123,13 +136,19 @@ function drawCatWave() {
 }
 
 function fittedCat() {
-  const span = (a, b) => Math.hypot((a[0] - b[0]) * catImage.width, (a[1] - b[1]) * catImage.height);
   const ratio = catMarks.length === 4
-    ? span(catMarks[2], catMarks[3]) / span(catMarks[0], catMarks[1]) : calibratedHeightRatio;
+    ? photoRatio(catImage, catMarks) : calibratedHeightRatio;
   const length = el("cat-length").valueAsNumber * 10;
   const height = length * ratio;
-  return length >= 150 && length <= 600 && height >= 60 && height <= 300
-    ? { length, height } : null;
+  if (!(length >= 150 && length <= 600 && height >= 60 && height <= 300)) return null;
+  const fit = { length, height, coil: el("cat-coil").value };
+  const widthRatio = topMarks.length === 4 ? photoRatio(topImage, topMarks) : calibratedWidthRatio;
+  if (widthRatio !== undefined) {
+    const width = length * widthRatio;
+    if (!(width >= 50 && width <= 300)) return null;
+    fit.width = width;
+  }
+  return fit;
 }
 
 function updateFit() {
@@ -137,11 +156,12 @@ function updateFit() {
   const validSignal = updateCatDrive();
   el("solve-cat-field").disabled = !fit || !validSignal || catFieldBusy;
   const complete = catMarks.length === 4 || calibratedHeightRatio !== undefined;
-  el("photo-fit").textContent = fit ? `Şablon gövdesi: ${photoLength.format(fit.length / 10)} × ${photoLength.format(fit.height / 10)} cm.` :
-    complete ? "Ölçüyü ve noktaları kontrol edin. Model aralığı: 15–60 cm uzunluk, 6–30 cm yükseklik." :
+  el("photo-fit").textContent = fit ? `Gövde: ${photoLength.format(fit.length / 10)} cm uzunluk, ${photoLength.format(fit.height / 10)} cm yükseklik${fit.width ? `, ${photoLength.format(fit.width / 10)} cm genişlik` : ""}.` :
+    complete ? "Model aralığı 15–60 cm uzunluk, 6–30 cm yükseklik ve üstten fotoğraf kullanıldığında 5–30 cm genişliktir." :
       "Gövde yüksekliği fotoğraftaki işaretlerden yaklaşık hesaplanır.";
-  el("cat-field-result").hidden = !catField || !fit || !validSignal ||
-    Math.abs(catField.settings.length - fit.length) > 0.02 || Math.abs(catField.settings.height - fit.height) > 0.02;
+  el("cat-field-result").hidden = !catField || !fit || !validSignal || catField.settings.coil !== fit.coil ||
+    Math.abs(catField.settings.length - fit.length) > 0.02 || Math.abs(catField.settings.height - fit.height) > 0.02 ||
+    Math.abs((catField.settings.width ?? 0) - (fit.width ?? 0)) > 0.02;
   if (!el("cat-field-result").hidden) drawCatField();
 }
 
@@ -161,25 +181,37 @@ function resetCatPhoto(fit, drive = defaultCatDrive) {
   el("cat-field-log").hidden = true;
   el("cat-length").value = fit ? fit.length / 10 : "";
   calibratedHeightRatio = fit ? fit.height / fit.length : undefined;
+  topSelection += 1;
+  topImage?.close();
+  topImage = undefined;
+  topMarks = [];
+  topBox = undefined;
+  topCursor = [0.5, 0.5];
+  topPhoto.hidden = true;
+  el("cat-top-photo").value = "";
+  el("clear-top-marks").hidden = true;
+  el("top-photo-marks").textContent = "";
+  el("cat-field-view").value = "side";
+  calibratedWidthRatio = fit?.width ? fit.width / fit.length : undefined;
+  el("cat-coil").value = fit ? (fit.coil ?? "reference") : "ring-200";
   setCatDrive(drive);
   updateFit();
 }
 
-function drawPhoto() {
-  if (!catImage) return;
-  const { width, height } = photo.getBoundingClientRect();
+function paintPhoto(canvas, image, marks, cursor) {
+  if (!image) return;
+  const { width, height } = canvas.getBoundingClientRect();
   if (!width || !height) return;
   const dpr = window.devicePixelRatio || 1;
-  photo.width = Math.round(width * dpr);
-  photo.height = Math.round(height * dpr);
-  const context = photo.getContext("2d");
+  canvas.width = Math.round(width * dpr);
+  canvas.height = Math.round(height * dpr);
+  const context = canvas.getContext("2d");
   context.scale(dpr, dpr);
-  const scale = Math.min(width / catImage.width, height / catImage.height);
-  const w = catImage.width * scale, h = catImage.height * scale;
+  const scale = Math.min(width / image.width, height / image.height);
+  const w = image.width * scale, h = image.height * scale;
   const x = (width - w) / 2, y = (height - h) / 2;
-  photoBox = { x, y, w, h };
-  context.drawImage(catImage, x, y, w, h);
-  for (const [i, [u, v]] of catMarks.entries()) {
+  context.drawImage(image, x, y, w, h);
+  for (const [i, [u, v]] of marks.entries()) {
     context.fillStyle = i < 2 ? "#8be9d3" : "#ffbe83";
     context.strokeStyle = "#101927";
     context.beginPath();
@@ -191,11 +223,29 @@ function drawPhoto() {
     context.textAlign = "center";
     context.fillText(i + 1, x + w * u, y + h * v + 4);
   }
-  if (catMarks.length < 4 && document.activeElement === photo) {
-    const [u, v] = markCursor;
+  if (marks.length < 4 && document.activeElement === canvas) {
+    const [u, v] = cursor;
     context.strokeStyle = "white";
     context.strokeRect(x + w * u - 5, y + h * v - 5, 10, 10);
   }
+  return { x, y, w, h };
+}
+
+function drawPhoto() { photoBox = paintPhoto(photo, catImage, catMarks, markCursor); }
+function drawTopPhoto() { topBox = paintPhoto(topPhoto, topImage, topMarks, topCursor); }
+
+function photoPoint(event, box) {
+  if (!box) return;
+  const { x, y, w, h } = box;
+  const u = (event.offsetX - x) / w, v = (event.offsetY - y) / h;
+  if (u >= 0 && u <= 1 && v >= 0 && v <= 1) return [u, v];
+}
+
+function loadCatImage(file) {
+  if (!["image/jpeg", "image/png", "image/webp"].includes(file.type) || file.size > 12 * 1024 * 1024) {
+    throw Error("12 MB’den küçük bir JPG, PNG veya WebP seçin.");
+  }
+  return createImageBitmap(file);
 }
 
 function updateMarks() {
@@ -223,10 +273,7 @@ el("cat-photo").addEventListener("change", async (event) => {
   const selection = ++photoSelection;
   const status = el("cat-field-status");
   try {
-    if (!["image/jpeg", "image/png", "image/webp"].includes(file.type) || file.size > 12 * 1024 * 1024) {
-      throw Error("12 MB’den küçük bir JPG, PNG veya WebP seçin.");
-    }
-    const image = await createImageBitmap(file);
+    const image = await loadCatImage(file);
     if (selection !== photoSelection) {
       image.close();
       return;
@@ -247,14 +294,70 @@ el("cat-photo").addEventListener("change", async (event) => {
 });
 
 photo.addEventListener("click", (event) => {
-  if (!photoBox || catMarks.length === 4) return;
-  const { x, y, w, h } = photoBox;
-  const u = (event.offsetX - x) / w, v = (event.offsetY - y) / h;
-  if (u < 0 || u > 1 || v < 0 || v > 1) return;
-  markCursor = [u, v];
+  const point = photoPoint(event, photoBox);
+  if (!point || catMarks.length === 4) return;
+  markCursor = point;
   catMarks.push(markCursor);
   updateMarks();
 });
+function updateTopMarks() {
+  el("top-photo-marks").textContent = topMarks.length === 4 ? "Üstten ölçü noktaları tamamlandı." :
+    `${topMarks.length + 1}/4 · ${topMarkNames[topMarks.length]} noktasını işaretleyin.`;
+  drawTopPhoto();
+  updateFit();
+}
+
+el("cat-top-photo").addEventListener("change", async (event) => {
+  const file = event.target.files[0];
+  if (!file) return;
+  const selection = ++topSelection;
+  try {
+    const image = await loadCatImage(file);
+    if (selection !== topSelection) {
+      image.close();
+      return;
+    }
+    topImage?.close();
+    topImage = image;
+    topMarks = [];
+    topCursor = [0.5, 0.5];
+    calibratedWidthRatio = undefined;
+    topPhoto.hidden = false;
+    el("clear-top-marks").hidden = false;
+    updateTopMarks();
+  } catch (error) {
+    if (selection === topSelection) el("top-photo-marks").textContent = error.message;
+  }
+});
+topPhoto.addEventListener("click", event => {
+  const point = photoPoint(event, topBox);
+  if (!point || topMarks.length === 4) return;
+  topCursor = point;
+  topMarks.push(point);
+  updateTopMarks();
+});
+topPhoto.addEventListener("keydown", event => {
+  if (topMarks.length === 4) return;
+  const movement = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
+  if (event.key === "Enter" || event.key === " ") {
+    event.preventDefault();
+    topMarks.push(topCursor);
+    updateTopMarks();
+  } else if (movement[event.key]) {
+    event.preventDefault();
+    topCursor = topCursor.map((value, i) => Math.max(0, Math.min(1, value + movement[event.key][i] * 0.01)));
+    drawTopPhoto();
+  }
+});
+topPhoto.addEventListener("focus", drawTopPhoto);
+topPhoto.addEventListener("blur", drawTopPhoto);
+el("clear-top-marks").addEventListener("click", () => {
+  topMarks = [];
+  calibratedWidthRatio = undefined;
+  updateTopMarks();
+});
+el("cat-coil").addEventListener("change", updateFit);
+el("cat-field-view").addEventListener("change", drawCatField);
 photo.addEventListener("keydown", (event) => {
   if (catMarks.length === 4) return;
   const movement = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
@@ -303,13 +406,16 @@ function drawCatField() {
   const context = fieldCanvas.getContext("2d");
   context.scale(dpr, dpr);
   const grid = catField;
+  const upper = el("cat-field-view").value === "top" && grid.top;
+  const slice = upper || grid;
   const drive = savedCatDrive();
   if (!catDriveValid(drive)) return;
   const phase = el("cat-field-phase").valueAsNumber;
   const current = catCurrent(drive, phase);
   const phaseFraction = Math.abs(current) / drive.current;
-  const [xmin, xmax, ymin, ymax] = grid.extent;
-  const lw = grid.settings.length / 300, lh = grid.settings.height / 144;
+  const [xmin, xmax, ymin, ymax] = slice.extent;
+  const lw = grid.settings.length / 300;
+  const lh = (upper ? grid.settings.width : grid.settings.height) / 144;
   const scale = Math.min((width - 100) / ((xmax - xmin) * lw), (height - 36) / ((ymax - ymin) * lh));
   const w = (xmax - xmin) * lw * scale, h = (ymax - ymin) * lh * scale;
   const left = (width - w - 46) / 2, top = (height - h) / 2;
@@ -318,15 +424,16 @@ function drawCatField() {
   raster.height = grid.height;
   const rasterContext = raster.getContext("2d");
   const pixels = rasterContext.createImageData(grid.width, grid.height);
-  const max = Math.max(...grid.values);
-  grid.values.forEach((value, i) => pixels.data.set([...heatColor(value / max * phaseFraction), 255], i * 4));
+  const max = Math.max(...grid.values, ...(grid.top?.values ?? []));
+  slice.values.forEach((value, i) => pixels.data.set([...heatColor(value / max * phaseFraction), 255], i * 4));
   rasterContext.putImageData(pixels, 0, 0);
   context.save();
   context.beginPath();
   for (const [, kind, parameters] of catModel.parts) {
-    const outline = hull(catPrimitive(kind, parameters).map(([x, y]) => [x, -y]));
+    const outline = hull(catPrimitive(kind, parameters).map(([x, y, z]) => [x, upper ? z : -y]));
     outline.forEach(([px, py], i) => {
-      const x = left + (px - xmin) * lw * scale, y = top + (py + ymax) * lh * scale;
+      const x = left + (px - xmin) * lw * scale;
+      const y = top + (py + (upper ? -ymin : ymax)) * lh * scale;
       if (i) context.lineTo(x, y);
       else context.moveTo(x, y);
     });
@@ -341,13 +448,16 @@ function drawCatField() {
   context.fillRect(left + w + 14, top, 10, h);
   context.fillStyle = "#cbdbe4";
   context.font = "12px system-ui";
-  context.fillText(`${number.format(max * drive.current)} µT`, left + w + 28, top + 12);
+  const peak = max * drive.current * grid.turns;
+  context.fillText(`${number.format(peak)} µT`, left + w + 28, top + 12);
   context.fillText("0", left + w + 28, top + h);
-  el("cat-field-time").textContent = `${number.format(1000 * phase / drive.frequency)} ms · ${number.format(current)} A·sarım`;
-  el("cat-field-range").textContent = `Renk ölçeği tepe uyarımı için sabit: 0–${number.format(max * drive.current)} µT. Elmer birim alanı |anlık uyarım| ile ölçeklenir.`;
+  fieldCanvas.setAttribute("aria-label", `${upper ? "Üst" : "Yan"} izdüşümde Elmer manyetik alan haritası`);
+  el("cat-field-time").textContent = `${number.format(1000 * phase / drive.frequency)} ms · ${number.format(current)} A`;
+  el("cat-field-range").textContent = `Renk aralığı 0–${number.format(peak)} µT · ${grid.turns} sarım${upper ? ` · Yatay kesit bobin düzleminden ${number.format(upper.heightMm)} mm yukarıda` : " · Düşey orta kesit"}.`;
 }
 
 new ResizeObserver(drawPhoto).observe(photo);
+new ResizeObserver(drawTopPhoto).observe(topPhoto);
 new ResizeObserver(drawCatField).observe(fieldCanvas);
 new ResizeObserver(drawCatWave).observe(catWaveCanvas);
 
@@ -379,7 +489,11 @@ el("cat-field-form").addEventListener("submit", async (event) => {
       }
       if (job.state === "complete") {
         const result = await api(endpoint + "/result");
-        if (generation === photoSelection) catField = result;
+        if (generation === photoSelection) {
+          catField = result;
+          el("cat-field-view").options[1].disabled = !result.top;
+          el("cat-field-view").value = "side";
+        }
         break;
       }
       await new Promise(resolve => setTimeout(resolve, 750));

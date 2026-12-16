@@ -5,9 +5,11 @@ import math
 from pathlib import Path
 from xml.etree import ElementTree as ET
 
-RADIUS = 0.1
 GAP = 0.03
-WINDING = (0.09, 0.11, -0.005, 0.005)
+CAT_COILS = {
+    "reference": (1, (0.09, 0.11, -0.005, 0.005)),
+    "ring-200": (200, (0.125, 0.135, -0.00475, 0.00475)),
+}
 
 
 def cat_settings(data):
@@ -19,6 +21,15 @@ def cat_settings(data):
         if type(value) not in (int, float) or not lower <= value <= upper:
             raise ValueError(f"Gövde ölçülerini kontrol edin. Uzunluk 150–600 mm, yükseklik 60–300 mm olmalıdır.")
         clean[key] = round(value, 2)
+    coil = data.get("coil", "reference")
+    if not isinstance(coil, str) or coil not in CAT_COILS:
+        raise ValueError("Geçerli bir bobin modeli seçin.")
+    clean["coil"] = coil
+    if "width" in data:
+        width = data["width"]
+        if type(width) not in (int, float) or not 50 <= width <= 300:
+            raise ValueError("Gövde genişliği 50–300 mm olmalıdır.")
+        clean["width"] = round(width, 2)
     return clean
 
 
@@ -30,9 +41,9 @@ def axis_points(anchors, step):
     return result + [anchors[-1]]
 
 
-def make_mesh(folder):
-    radii = axis_points((0, 0.075, *WINDING[:2], 0.13, 0.5, 0.8), 0.008)
-    heights = axis_points((-0.75, -0.02, *WINDING[2:], 0.02, 0.5, 0.75), 0.008)
+def make_mesh(folder, winding):
+    radii = axis_points((0, 0.075, *winding[:2], 0.16, 0.5, 0.8), 0.008)
+    heights = axis_points((-0.75, -0.02, *winding[2:], 0.02, 0.5, 0.75), 0.008)
     nr, nz = len(radii), len(heights)
     mesh = folder / "ring"
     mesh.mkdir()
@@ -53,7 +64,7 @@ def make_mesh(folder):
         z = (heights[j] + heights[j + 1]) / 2
         for i in range(nr - 1):
             r = (radii[i] + radii[i + 1]) / 2
-            body = 2 if WINDING[0] < r < WINDING[1] and WINDING[2] < z < WINDING[3] else 1
+            body = 2 if winding[0] < r < winding[1] and winding[2] < z < winding[3] else 1
             parent = cell(i, j)
             a, b, c, d = node(i, j), node(i + 1, j), node(i + 1, j + 1), node(i, j + 1)
             elements.append(f"{parent} {body} 404 {a} {b} {c} {d}\n")
@@ -126,16 +137,35 @@ def read_map(output, axes, settings):
                      GAP + (y1 - (y1 - y0) * j / (height - 1) - y0) * settings["height"] / 144_000), 5)
         for j in range(height) for i in range(width)
     ]
+    top = None
+    if "width" in settings:
+        z_mid = GAP + 74 * settings["height"] / 144_000
+        top_extent = [-155, 233, -93, 114]
+        top_pixels = [
+            round(sample(math.hypot(
+                (x0 + (x1 - x0) * i / (width - 1)) * settings["length"] / 300_000,
+                (-93 + 207 * j / (height - 1)) * settings["width"] / 144_000,
+            ), z_mid), 5)
+            for j in range(height) for i in range(width)
+        ]
+        top = {"extent": top_extent, "values": top_pixels, "heightMm": round(z_mid * 1000, 1)}
+    turns, winding = CAT_COILS[settings["coil"]]
+    radius = (winding[0] + winding[1]) / 2
     axis_b = sample(0, GAP)
-    expected = 2e-7 * math.pi * RADIUS ** 2 / (RADIUS ** 2 + GAP ** 2) ** 1.5 * 1e6
-    if not all(math.isfinite(value) for value in pixels) or abs(axis_b / expected - 1) > 0.12:
+    expected = 2e-7 * math.pi * radius ** 2 / (radius ** 2 + GAP ** 2) ** 1.5 * 1e6
+    if (not all(math.isfinite(value) for value in pixels + (top["values"] if top else [])) or
+            not math.isfinite(axis_b) or abs(axis_b / expected - 1) > 0.12):
         raise ValueError("Elmer halka bobin denetimi beklenen eksen alanıyla uyuşmadı.")
     return {"model": "cat-reference-ring", "settings": settings, "width": width, "height": height,
-            "extent": extent, "values": pixels, "axisB": axis_b, "axisCheck": expected}
+            "extent": extent, "values": pixels, "axisB": axis_b, "axisCheck": expected,
+            "turns": turns, "top": top}
 
 
-def prepare_case(folder, template: Path):
-    axes = make_mesh(folder)
+def prepare_case(folder, template: Path, settings):
+    _, winding = CAT_COILS[settings["coil"]]
+    axes = make_mesh(folder, winding)
     (folder / "results").mkdir()
-    (folder / "cat-ring.sif").write_bytes(template.read_bytes())
+    area = (winding[1] - winding[0]) * (winding[3] - winding[2])
+    text = template.read_text(encoding="utf-8").replace("WINDING_CURRENT_DENSITY", f"{1 / area:.12g}")
+    (folder / "cat-ring.sif").write_text(text, encoding="utf-8")
     return axes

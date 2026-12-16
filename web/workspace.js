@@ -582,7 +582,9 @@ function validProject(data) {
   if (data?.model === CAT_MODEL) {
     return data.version === 3 && typeof data.name === "string" && data.name.trim() && data.name.length <= 80 &&
       (data.fit === undefined || (Number.isFinite(data.fit?.length) && data.fit.length >= 150 && data.fit.length <= 600 &&
-        Number.isFinite(data.fit.height) && data.fit.height >= 60 && data.fit.height <= 300)) &&
+        Number.isFinite(data.fit.height) && data.fit.height >= 60 && data.fit.height <= 300 &&
+        (data.fit.width === undefined || (Number.isFinite(data.fit.width) && data.fit.width >= 50 && data.fit.width <= 300)) &&
+        (data.fit.coil === undefined || ["reference", "ring-200"].includes(data.fit.coil)))) &&
       (data.drive === undefined || catDriveValid(data.drive)) &&
       typeof data.placement === "string" && typeof data.view === "string" &&
       Object.hasOwn(CAT_PLACEMENTS, data.placement) && Object.hasOwn(CAT_VIEWS, data.view) &&

@@ -109,7 +109,7 @@ class Workspace:
             folder.mkdir(parents=True)
             # Resolve model paths relative to the isolated working directory.
             if cat:
-                axes = prepare_case(folder, MODEL / "cat-ring.sif")
+                axes = prepare_case(folder, MODEL / "cat-ring.sif", settings)
             else:
                 with zipfile.ZipFile(MODEL / "mesh.zip") as mesh:
                     mesh.extractall(folder)

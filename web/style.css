@@ -118,8 +118,9 @@ kbd { color: #b4c3cc; font: .75rem "Cascadia Mono", monospace; white-space: nowr
 .photo-layout form { padding: 0; }
 .photo-layout input[type=file] { margin-top: 8px; max-width: 100%; }
 .photo-note { margin: 8px 0 12px; font-size: .88rem; }
-#photo-canvas { height: clamp(200px, 39vh, 390px); background: var(--plot); border-radius: 8px; cursor: crosshair; }
-#photo-marks:empty, #cat-field-status:empty { display: none; }
+#photo-canvas, #top-photo-canvas { height: clamp(200px, 39vh, 390px); background: var(--plot); border-radius: 8px; cursor: crosshair; }
+#photo-marks:empty, #top-photo-marks:empty, #cat-field-status:empty { display: none; }
+.top-photo-label { margin-top: 18px; }
 #cat-current { padding-right: 66px; }
 #cat-pulse-controls .fields { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 #cat-wave-plot { height: 100px; margin-top: 9px; background: var(--plot); border-radius: 5px; }

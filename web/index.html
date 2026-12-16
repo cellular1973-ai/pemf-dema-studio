@@ -120,18 +120,30 @@
       <div class="panel-header"><h2 id="photo-title">Kedimin fotoğrafından B alanı haritası</h2></div>
       <div class="photo-layout">
         <div>
-          <label for="cat-photo">Yandan, başı ve gövdesi görünen bir fotoğraf</label>
+          <label for="cat-photo">Yandan fotoğraf</label>
+          <p class="muted photo-note">Kediyi dinlenirken, gövdesi kadraja sığacak şekilde yandan çekin. Omuz, sağrı, sırt ve karın çizgisi görünsün.</p>
           <input id="cat-photo" type="file" accept="image/jpeg,image/png,image/webp">
           <p class="muted photo-note">Fotoğraf tarayıcınızda kalır. Hesap için yalnızca iki gövde ölçüsü kullanılır.</p>
           <canvas id="photo-canvas" tabindex="0" aria-label="Fotoğrafta ölçü noktalarını işaretleyin. Klavyede ok tuşlarıyla ilerleyin, Enter ile işaretleyin." hidden></canvas>
           <p id="photo-marks" class="muted" aria-live="polite"></p>
           <button id="clear-marks" class="quiet" type="button" hidden>İşaretleri sıfırla</button>
+          <label class="top-photo-label" for="cat-top-photo">Üstten ikinci fotoğraf (isteğe bağlı)</label>
+          <p class="muted photo-note">Aynı duruşta üstten çekin. Omuz ve sağrıyı, ardından gövdenin sol ve sağ kenarını işaretleyin.</p>
+          <input id="cat-top-photo" type="file" accept="image/jpeg,image/png,image/webp">
+          <canvas id="top-photo-canvas" tabindex="0" aria-label="Üstten fotoğrafta omuz, sağrı ve gövdenin iki kenarını işaretleyin." hidden></canvas>
+          <p id="top-photo-marks" class="muted" aria-live="polite"></p>
+          <button id="clear-top-marks" class="quiet" type="button" hidden>Üstten fotoğraf işaretlerini sıfırla</button>
         </div>
         <form id="cat-field-form">
           <p class="muted photo-note">Fotoğrafta önce omuz ve sağrı uçlarını, sonra gövdenin sırt ve karın seviyesini işaretleyin. Fotoğrafta işaretlediğiniz omuz–sağrı uzunluğunu ölçüp girin.</p>
           <label for="cat-length">Omuz–sağrı uzunluğu (cm)</label>
           <div class="input-unit"><input id="cat-length" type="number" min="15" max="60" step="any" required><span>cm</span></div>
           <p id="photo-fit" class="photo-note muted">Gövde yüksekliği fotoğraftaki işaretlerden yaklaşık hesaplanır.</p>
+          <label for="cat-coil">Bobin modeli</label>
+          <select id="cat-coil">
+            <option value="ring-200">Dairesel bobin · 200 sarım</option>
+            <option value="reference">Dairesel referans halka · 1 sarım</option>
+          </select>
           <fieldset class="pulse-fields" id="cat-drive-settings">
             <legend>Frekans ve darbe sinyali</legend>
             <label for="cat-wave">Dalga biçimi</label>
@@ -142,7 +154,7 @@
             </select>
             <div class="fields">
               <div><label for="cat-frequency">Frekans</label><div class="input-unit"><input id="cat-frequency" type="number" min="1" max="10000" step="any" value="100" required><span>Hz</span></div></div>
-              <div><label for="cat-current">Tepe uyarımı</label><div class="input-unit"><input id="cat-current" type="number" min="0.01" max="10" step="any" value="1" required><span>A·sarım</span></div></div>
+              <div><label for="cat-current">Tepe bobin akımı</label><div class="input-unit"><input id="cat-current" type="number" min="0.01" max="10" step="any" value="1" required><span>A</span></div></div>
             </div>
             <div id="cat-pulse-controls" hidden>
               <div class="fields">
@@ -154,7 +166,7 @@
             <canvas id="cat-wave-plot" aria-label="Bir periyotta bobin uyarımının önizlemesi"></canvas>
             <p id="cat-drive-message" class="field-help" role="status"></p>
           </fieldset>
-          <p class="photo-note muted">Elmer, örnek halka bobinin birim statik B alanını çözer. Dalga biçimi bu haritayı zamana ve anlık uyarıma göre ölçekler. Doku içi E alanı hesaplanmaz.</p>
+          <p class="photo-note muted">Harita, hava ortamında hesaplanan manyetik akı yoğunluğunu gösterir. Klinik uygunluk, kedinin muayenesi ve veteriner hekimin değerlendirmesiyle belirlenir.</p>
           <button class="primary" id="solve-cat-field" type="submit" disabled>Elmer ile B alanını hesapla</button>
           <p id="cat-field-status" class="photo-note" role="status"></p>
           <a id="cat-field-log" hidden>Elmer günlüğü</a>
@@ -166,10 +178,12 @@
           <label for="cat-field-phase">Periyot içindeki zaman</label>
           <input id="cat-field-phase" type="range" min="0" max="1" step="any" value="0.25">
           <output id="cat-field-time" for="cat-field-phase"></output>
+          <select id="cat-field-view" aria-label="Alan haritasının görünümü"><option value="side">Yan görünüm</option><option value="top" disabled>Üst görünüm</option></select>
           <button id="cat-field-peak" type="button" class="quiet">Tepeye git</button>
         </div>
         <canvas id="cat-field-map" aria-label="Kedinin tahmini yan izdüşümünde Elmer manyetik alan haritası"></canvas>
         <p id="cat-field-range" class="muted"></p>
+        <p class="photo-note muted">Açık renkler daha yüksek, koyu renkler daha düşük B değerlerini gösterir. Birim µT’dir. Haritayı veteriner hekiminizle değerlendirirken bobin modelini ve akım ayarını birlikte paylaşın.</p>
       </div>
     </section>
     <p id="cat-notice" class="notice" role="status"></p>

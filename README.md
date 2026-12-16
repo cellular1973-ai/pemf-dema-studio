@@ -15,14 +15,16 @@ PEMF / DEMA Studio yerel model ve simülasyon çalışma alanıdır. Ana ekran k
 ## Fotoğrafla manyetik alan önizlemesi
 
 1. Ana ekrandan **Kedimin fotoğrafıyla başla** seçeneğini açın. Yandan çekilmiş bir JPG, PNG veya WebP seçin. Görüntü tarayıcı belleğinde kalır.
-2. Omuz ve sağrı uçlarını, ardından sırt ve karın seviyesini sırayla işaretleyin. Omuz–sağrı uzunluğunu cm cinsinden girin. Gövde yüksekliği bu ölçü ile fotoğraftaki çizgilerin oranından tahmin edilir.
+2. Yandan fotoğrafta omuz, sağrı, sırt ve karın noktalarını işaretleyin. Omuz–sağrı uzunluğunu cm cinsinden girin. İsteğe bağlı üstten fotoğrafta omuz, sağrı ve gövdenin iki kenarını işaretleyerek genişlik tahmini ekleyin. İkinci fotoğrafla gövde ortası yüksekliğinde yatay bir B kesiti açılır. Proje dosyasına ölçüler kaydedilir.
 3. Kedi çalışma alanında **Frekans ve darbe** düğmesiyle sürüş paneline gidin. 1–10.000 Hz arasında sinüs, tek veya çift kutuplu trapez darbe seçin. Darbede doluluk, yükselme ve düşme süreleri girilir. Çift kutuplu darbede doluluk her yarım periyoda uygulanır. Ayarlar kedi proje dosyasına kaydedilir.
-4. **Elmer ile B alanını hesapla** düğmesi, 100 mm yarıçaplı örnek halka bobinin 1 amper-sarım uyarımını iki boyutlu eksenel simetride çözer. Çıktı, fotoğrafla ölçeklenen vücut şablonunun yan izdüşümüne örneklenir. Şablonun altı bobin düzleminden 30 mm yukarıdadır. Bu ayrıca tanımlanmış bir örnek düzenektir. Kafes yerleşimi şablonları bu hesabın girdisi değildir.
-5. Zaman sürgüsüyle bir periyot içinde gezinin. Birim statik alan, anlık uyarımın mutlak değeriyle ölçeklenir. Renk ölçeği seçili tepe uyarımına sabittir. Frekans periyodu belirler ve bu yaklaşımda kendi başına tepe B değerini değiştirmez.
+4. **Elmer ile B alanını hesapla** düğmesi, seçili dairesel bobinin 1 amper-sarım referans alanını iki boyutlu eksenel simetride çözer. İlk seçenek, proje kayıtlarındaki 200 sarımlı bobinin 130 mm ortalama yarıçaplı yaklaşık sarım modelidir. 100 mm yarıçaplı tek sarım referans halkası da seçilebilir. Şablonun altı referans düzleminden 30 mm yukarıdadır. Kafes yerleşimleri ayrı bir geometri önizlemesidir.
+5. Zaman sürgüsüyle bir periyot içinde gezinin. Birim alan, anlık akım büyüklüğü ve sarım sayısıyla ölçeklenir. Açık renkler daha yüksek, koyu renkler daha düşük B değerlerini gösterir. Renk aralığı yan ve üst kesitler arasında sabittir. Frekans, kullanılan statik yaklaşımda periyodu belirler.
 
 Model ortamı hava kabul edilir. Darbe harmonikleri Elmer’de ayrı çözülmez. Fotoğrafla iç anatomi, doku elektrik özellikleri, indüklenen E alanı veya klinik kullanım parametreleri belirlenmez.
 
-Referans örneğinde Elmer'in eksende, bobinden 30 mm uzakta hesapladığı değer 5,507 µT, ideal ince halka hesabı 5,521 µT'dir. Bu denetim bobin hesabını karşılaştırır. Fotoğraftan elde edilen vücut geometrisinin doğruluğunu ölçmez.
+Bobin doğrulama sırası 200 sarımlı dairesel bobin ve diğer dairesel bobinler, ardından CW‑FT‑50, son olarak SP‑FT‑180 ve diğer toroidal bobinlerdir. Yazılımdaki analitik ince halka denetimi sayısal alan hesabını sınar. Fiziksel bobin doğrulaması ölçülen akım ve prob konumu ile karşılaştırılır.
+
+İlk pilotta veteriner hekimler haritanın nasıl yorumlandığını, kedi sahipleri ise iki fotoğrafı çekme, işaretleme ve renk ölçeğini okuma adımlarını değerlendirir. Klinik değerlendirme ve varsa tedavi planı veteriner hekime aittir.
 
 ## CW‑FT‑50 arşivi
 

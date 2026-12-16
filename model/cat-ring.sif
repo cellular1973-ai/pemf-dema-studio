@@ -34,8 +34,8 @@ Material 1
 End
 
 Body Force 1
-  ! 1 ampere-turn over the 0.02 m by 0.01 m winding cross section.
-  Current Density = Real 5000.0
+  ! One ampere-turn over the selected winding cross section.
+  Current Density = Real WINDING_CURRENT_DENSITY
 End
 
 Equation 1
