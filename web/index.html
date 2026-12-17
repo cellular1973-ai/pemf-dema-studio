@@ -118,10 +118,10 @@
       </aside>
     </div>
     <section class="panel photo-panel" aria-labelledby="photo-title">
-      <div class="panel-header"><h2 id="photo-title">Kedimin fotoğrafından B alanı haritası</h2></div>
+      <div class="panel-header"><h2 id="photo-title">Kedi modelinde B alanı hesabı</h2></div>
       <div class="photo-layout">
         <div>
-          <label for="cat-photo">Yandan fotoğraf</label>
+          <label for="cat-photo">Yandan fotoğraf (isteğe bağlı)</label>
           <p class="muted photo-note">Kediyi dinlenirken, gövdesi kadraja sığacak şekilde yandan çekin. Omuz, sağrı, sırt ve karın çizgisi görünsün.</p>
           <input id="cat-photo" type="file" accept="image/jpeg,image/png,image/webp">
           <p class="muted photo-note">Fotoğraf tarayıcınızda kalır. Hesap için fotoğraftan çıkarılan gövde ölçüleri kullanılır.</p>
@@ -136,10 +136,10 @@
           <button id="clear-top-marks" class="quiet" type="button" hidden>Üstten fotoğraf işaretlerini sıfırla</button>
         </div>
         <form id="cat-field-form">
-          <p class="muted photo-note">Fotoğrafta önce omuz ve sağrı uçlarını, sonra gövdenin sırt ve karın seviyesini işaretleyin. Fotoğrafta işaretlediğiniz omuz–sağrı uzunluğunu ölçüp girin.</p>
+          <p class="muted photo-note">Standart kedi modeliyle doğrudan hesaplayabilirsiniz. Fotoğraf kullanıyorsanız omuz, sağrı, sırt ve karın noktalarını işaretleyip ölçtüğünüz omuz–sağrı uzunluğunu girin.</p>
           <label for="cat-length">Omuz–sağrı uzunluğu (cm)</label>
-          <div class="input-unit"><input id="cat-length" type="number" min="15" max="60" step="any" required><span>cm</span></div>
-          <p id="photo-fit" class="photo-note muted">Gövde yüksekliği fotoğraftaki işaretlerden yaklaşık hesaplanır.</p>
+          <div class="input-unit"><input id="cat-length" type="number" min="15" max="60" step="any" value="30" required aria-describedby="photo-fit"><span>cm</span></div>
+          <p id="photo-fit" class="photo-note muted" aria-live="polite">Standart kedi modeli · 30 cm uzunluk, 14,4 cm yükseklik.</p>
           <label for="cat-coil">Bobin modeli</label>
           <select id="cat-coil">
             <option value="ring-200">Dairesel bobin · 200 sarım</option>

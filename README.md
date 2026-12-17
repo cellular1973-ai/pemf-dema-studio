@@ -14,6 +14,8 @@ PEMF / DEMA Studio yerel model ve simülasyon çalışma alanıdır. Ana ekran k
 
 ## Fotoğrafla manyetik alan önizlemesi
 
+Fotoğraf eklemeden hesaplamak için **Model çalışma alanı** içinde **Elmer ile B alanını hesapla** düğmesine tıklayın. Yan kesit için varsayılan standart kedi modeli 30 cm uzunluk ve 14,4 cm gövde yüksekliği kullanır. Fotoğrafla ölçü almak için aşağıdaki adımları izleyin.
+
 1. Ana ekrandan **Kedimin fotoğrafıyla başla** seçeneğini açın. Yandan çekilmiş bir JPG, PNG veya WebP seçin. Görüntü tarayıcı belleğinde kalır.
 2. Yandan fotoğrafta omuz, sağrı, sırt ve karın noktalarını işaretleyin. Omuz–sağrı uzunluğunu cm cinsinden girin. İsteğe bağlı üstten fotoğrafta omuz, sağrı ve gövdenin iki kenarını işaretleyerek genişlik tahmini ekleyin. İkinci fotoğrafla gövde ortası yüksekliğinde yatay bir B kesiti açılır. Proje dosyasına ölçüler kaydedilir.
 3. Kedi çalışma alanında **Frekans ve darbe** düğmesiyle sürüş paneline gidin. 1–10.000 Hz arasında sinüs, tek veya çift kutuplu trapez darbe seçin. Darbede doluluk, yükselme ve düşme süreleri girilir. Çift kutuplu darbede doluluk her yarım periyoda uygulanır. Ayarlar kedi proje dosyasına kaydedilir.

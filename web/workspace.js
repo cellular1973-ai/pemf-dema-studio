@@ -948,6 +948,7 @@ async function initialize() {
   api("/api/cat-model").then((model) => {
     catModel = model;
     renderCat();
+    updateFit();
     el("save").disabled = false;
     el("create").disabled = false;
   }).catch(error => notice(error.message, true));

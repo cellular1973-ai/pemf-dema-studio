@@ -9,6 +9,7 @@ const markNames = ["Omuz ucu", "Sağrı ucu", "Sırt seviyesi", "Karın seviyesi
 const topMarkNames = ["Omuz ucu", "Sağrı ucu", "Gövdenin sol kenarı", "Gövdenin sağ kenarı"];
 const photoLength = new Intl.NumberFormat("tr-TR", { maximumFractionDigits: 1 });
 const defaultCatDrive = { ...DEFAULT_PULSE, kind: "sine", frequency: 100, current: 1 };
+const standardCatHeightRatio = 144 / 300;
 const catDriveInputs = { kind: "cat-wave", frequency: "cat-frequency", current: "cat-current", duty: "cat-duty", rise: "cat-rise", fall: "cat-fall" };
 let catImage;
 let photoBox;
@@ -171,8 +172,8 @@ function drawCatWave(target = catWaveCanvas) {
 }
 
 function fittedCat() {
-  const ratio = catMarks.length === 4
-    ? photoRatio(catImage, catMarks) : calibratedHeightRatio;
+  if (catImage && catMarks.length < 4) return null;
+  const ratio = catImage ? photoRatio(catImage, catMarks) : calibratedHeightRatio ?? standardCatHeightRatio;
   const length = el("cat-length").valueAsNumber * 10;
   const height = length * ratio;
   if (!(length >= 150 && length <= 600 && height >= 60 && height <= 300)) return null;
@@ -189,11 +190,16 @@ function fittedCat() {
 function updateFit() {
   const fit = fittedCat();
   const validSignal = updateCatDrive();
-  el("solve-cat-field").disabled = !fit || !validSignal || catFieldBusy;
-  const complete = catMarks.length === 4 || calibratedHeightRatio !== undefined;
-  el("photo-fit").textContent = fit ? `Gövde: ${photoLength.format(fit.length / 10)} cm uzunluk, ${photoLength.format(fit.height / 10)} cm yükseklik${fit.width ? `, ${photoLength.format(fit.width / 10)} cm genişlik` : ""}.` :
-    complete ? "Model aralığı 15–60 cm uzunluk, 6–30 cm yükseklik ve üstten fotoğraf kullanıldığında 5–30 cm genişliktir." :
-      "Gövde yüksekliği fotoğraftaki işaretlerden yaklaşık hesaplanır.";
+  el("solve-cat-field").disabled = !catModel || !fit || !validSignal || catFieldBusy;
+  const source = catImage ? "Fotoğrafa göre gövde" : calibratedHeightRatio === undefined ? "Standart kedi modeli" : "Kayıtlı gövde ölçüleri";
+  if (fit) {
+    const width = fit.width ? `, ${photoLength.format(fit.width / 10)} cm genişlik` : "";
+    el("photo-fit").textContent = `${source} · ${photoLength.format(fit.length / 10)} cm uzunluk, ${photoLength.format(fit.height / 10)} cm yükseklik${width}.`;
+  } else if (catImage && catMarks.length < 4) {
+    el("photo-fit").textContent = "Hesaplama için yan fotoğrafta dört ölçü noktasını işaretleyin.";
+  } else {
+    el("photo-fit").textContent = "Omuz–sağrı uzunluğu 15–60 cm, gövde yüksekliği 6–30 cm ve girildiyse genişlik 5–30 cm olmalıdır.";
+  }
   const matches = catField && fit && validSignal && catField.settings.coil === fit.coil &&
     Math.abs(catField.settings.length - fit.length) <= 0.02 && Math.abs(catField.settings.height - fit.height) <= 0.02 &&
     Math.abs((catField.settings.width ?? 0) - (fit.width ?? 0)) <= 0.02;
@@ -236,7 +242,7 @@ function resetCatPhoto(fit, drive = defaultCatDrive) {
   el("photo-marks").textContent = "";
   el("cat-field-status").textContent = "";
   el("cat-field-log").hidden = true;
-  el("cat-length").value = fit ? fit.length / 10 : "";
+  el("cat-length").value = fit ? fit.length / 10 : el("cat-length").defaultValue;
   calibratedHeightRatio = fit ? fit.height / fit.length : undefined;
   topSelection += 1;
   topImage?.close();
@@ -337,6 +343,7 @@ el("cat-photo").addEventListener("change", async (event) => {
       image.close();
       return;
     }
+    if (!catImage && calibratedHeightRatio === undefined) el("cat-length").value = "";
     catImage?.close();
     catImage = image;
     catMarks = [];
@@ -420,8 +427,10 @@ el("cat-coil").addEventListener("change", updateFit);
 el("cat-field-view").addEventListener("change", drawCatField);
 el("cat-results-go").addEventListener("click", () => {
   setPage("work");
-  el("photo-title").scrollIntoView({ block: "start" });
-  el("cat-photo").focus({ preventScroll: true });
+  const solve = el("solve-cat-field");
+  const target = solve.disabled ? el("cat-photo") : solve;
+  target.scrollIntoView({ block: "center" });
+  target.focus({ preventScroll: true });
 });
 photo.addEventListener("keydown", (event) => {
   if (catMarks.length === 4) return;
@@ -575,7 +584,7 @@ el("cat-export-csv").addEventListener("click", () => {
 el("cat-field-form").addEventListener("submit", async (event) => {
   event.preventDefault();
   const fit = fittedCat();
-  if (!fit || !catDriveValid(savedCatDrive()) || catFieldBusy) return;
+  if (!catModel || !fit || !catDriveValid(savedCatDrive()) || catFieldBusy) return;
   const generation = photoSelection;
   catFieldBusy = true;
   catField = undefined;
