@@ -1,6 +1,43 @@
 "use strict";
 
 const DEFAULT_PULSE = Object.freeze({ kind: "unipolar", duty: 25, rise: 0.5, fall: 0.5 });
+const DEFAULT_BRIDGE_VOLTAGE = 24;
+
+function isBridgeDrive(drive) {
+  return drive.kind === "hbridge-square" || drive.kind === "hbridge-three";
+}
+
+function bridgeSignal(drive) {
+  // PODO VET reference load: 13 Ω winding plus 0.2 Ω bridge resistance, 20.7 mH.
+  const resistance = 13.2;
+  const voltagePeak = 0.95 * (drive.voltage - 0.45);
+  const decay = resistance / (0.0207 * drive.frequency);
+  const active = drive.kind === "hbridge-square" ? 0.5 : 0.25;
+  const equilibrium = voltagePeak / resistance;
+  // At periodic steady state, the end of each half-cycle is the negative of its start.
+  const peak = equilibrium * -Math.expm1(-active * decay) / (1 + Math.exp(-0.5 * decay));
+  const start = -peak * Math.exp(-(0.5 - active) * decay);
+
+  return {
+    peak,
+    peakPhase: active,
+    edges: active === 0.5 ? [0.5] : [active, 0.5, 0.5 + active],
+    voltagePeak,
+    currentAt(fraction) {
+      const secondHalf = fraction >= 0.5 && fraction < 1;
+      const phase = fraction === 1 ? 0 : fraction - (secondHalf ? 0.5 : 0);
+      const current = phase < active
+        ? start - (equilibrium - start) * Math.expm1(-phase * decay)
+        : peak * Math.exp(-(phase - active) * decay);
+      return secondHalf ? -current : current;
+    },
+    voltageAt(fraction) {
+      if (fraction < active || fraction === 1) return voltagePeak;
+      if (fraction >= 0.5 && fraction < 0.5 + active) return -voltagePeak;
+      return 0;
+    },
+  };
+}
 
 function pulseTimings(drive, frequency) {
   const period = 1 / frequency;

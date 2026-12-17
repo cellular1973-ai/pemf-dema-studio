@@ -21,6 +21,12 @@ PEMF / DEMA Studio yerel model ve simülasyon çalışma alanıdır. Ana ekran k
 5. Hesap tamamlanınca **Sonuçlar** ekranında zaman sürgüsüyle bir periyot içinde gezinin. Birim alan, anlık akım büyüklüğü ve sarım sayısıyla ölçeklenir. Açık renkler daha yüksek, koyu renkler daha düşük B değerlerini gösterir. Renk aralığı yan ve üst kesitler arasında sabittir. Frekans, kullanılan statik yaklaşımda periyodu belirler.
 6. **Dışa aktar** menüsünden seçili kesitin haritasını PNG, örnekleme noktalarını CSV olarak indirin. Her ikisi de sürgüde seçili zamana aittir. CSV, tüm örnekleme ızgarasını, model koordinatlarını, akım ve bobin bilgilerini ve µT cinsinden alan değerlerini içerir.
 
+### PODO VET H köprüsü
+
+**Dalga biçimi** listesinden **H köprüsü · Tam kare** veya **H köprüsü · Üç seviyeli** seçin. Başlangıç beslemesi 24 V’tur ve 12–36 V arasında ayarlanır. Kaynak araçta tam kare için 100 ve 107 Hz, üç seviyeli sürüş için 100 Hz örnekleri bulunur. Grafik bir periyottaki köprü gerilimini ve bobin akımını kendi ölçeklerinde gösterir. [Kaynak araç ve kart animasyonu](https://cellular1973-ai.github.io/kutu-h-koprusu/)
+
+Akım, tek kanalın periyodik R–L modelinden gelir. Hesapta 20,7 mH endüktans, 13 Ω bobin direnci ve 0,2 Ω köprü direnci kullanılır. Elmer, seçilen halka geometrisinin birim B alanını hesaplar. Harita ve CSV bu alanı H köprüsü modelinin anlık akımı ve seçilen bobinin sarım sayısıyla ölçekler. CSV’de ayrıca besleme ve anlık köprü gerilimi yer alır.
+
 Model ortamı hava kabul edilir. Darbe harmonikleri Elmer’de ayrı çözülmez. Fotoğrafla iç anatomi, doku elektrik özellikleri, indüklenen E alanı veya klinik kullanım parametreleri belirlenmez.
 
 Bobin doğrulama sırası 200 sarımlı dairesel bobin ve diğer dairesel bobinler, ardından CW‑FT‑50, son olarak SP‑FT‑180 ve diğer toroidal bobinlerdir. Yazılımdaki analitik ince halka denetimi sayısal alan hesabını sınar. Fiziksel bobin doğrulaması ölçülen akım ve prob konumu ile karşılaştırılır.

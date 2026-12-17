@@ -152,10 +152,19 @@
               <option value="sine">Sinüs</option>
               <option value="unipolar">Tek kutuplu trapez darbe</option>
               <option value="bipolar">Çift kutuplu trapez darbe</option>
+              <optgroup label="PODO VET H köprüsü">
+                <option value="hbridge-square">H köprüsü · Tam kare</option>
+                <option value="hbridge-three">H köprüsü · Üç seviyeli</option>
+              </optgroup>
             </select>
             <div class="fields">
               <div><label for="cat-frequency">Frekans</label><div class="input-unit"><input id="cat-frequency" type="number" min="1" max="10000" step="any" value="100" required><span>Hz</span></div></div>
-              <div><label for="cat-current">Tepe bobin akımı</label><div class="input-unit"><input id="cat-current" type="number" min="0.01" max="10" step="any" value="1" required><span>A</span></div></div>
+              <div id="cat-current-field"><label for="cat-current">Tepe bobin akımı</label><div class="input-unit"><input id="cat-current" type="number" min="0.01" max="10" step="any" value="1" required><span>A</span></div></div>
+              <div id="cat-bridge-field" hidden><label for="cat-bridge-voltage">Besleme gerilimi</label><div class="input-unit"><input id="cat-bridge-voltage" type="number" min="12" max="36" step="any" value="24" required disabled><span>V</span></div></div>
+            </div>
+            <div id="cat-bridge-note" class="field-help" hidden>
+              <p>Akım, PODO VET’in 20,7 mH ve 13 Ω örnek bobiniyle hesaplanır. Elmer haritası üstte seçilen halka geometrisini kullanır.</p>
+              <a href="https://cellular1973-ai.github.io/kutu-h-koprusu/" target="_blank" rel="noopener noreferrer">H köprüsü kartını ve devre animasyonunu aç</a>
             </div>
             <div id="cat-pulse-controls" hidden>
               <div class="fields">
@@ -165,6 +174,7 @@
               </div>
             </div>
             <canvas id="cat-wave-plot" aria-label="Bir periyotta bobin uyarımının önizlemesi"></canvas>
+            <p id="cat-bridge-legend" class="field-help bridge-legend" hidden><span>Bobin akımı</span><span>Köprü gerilimi</span><span>A ve V ayrı ölçeklerde</span></p>
             <p id="cat-drive-message" class="field-help" role="status"></p>
           </fieldset>
           <p class="photo-note muted">Harita, hava ortamında hesaplanan manyetik akı yoğunluğunu gösterir. Klinik uygunluk, kedinin muayenesi ve veteriner hekimin değerlendirmesiyle belirlenir.</p>
@@ -209,6 +219,7 @@
         <div class="panel-header"><h2 id="cat-result-drive-title">Sürüş sinyali ve zaman</h2></div>
         <div class="cat-map-content">
           <canvas id="cat-result-wave" aria-label="Bir periyotta bobin akımı ve seçili zaman"></canvas>
+          <p id="cat-result-bridge-legend" class="field-help bridge-legend" hidden><span>Bobin akımı</span><span>Köprü gerilimi</span><span>A ve V ayrı ölçeklerde</span></p>
           <div class="profile-controls time-controls cat-field-time">
             <label for="cat-field-phase">Periyot içindeki zaman</label>
             <input id="cat-field-phase" type="range" min="0" max="1" step="any" value="0.25">
@@ -225,6 +236,8 @@
           <div><dt>Frekans</dt><dd id="cat-result-frequency"></dd></div>
           <div><dt>Dalga biçimi</dt><dd id="cat-result-kind"></dd></div>
           <div><dt>Tepe bobin akımı</dt><dd id="cat-result-current"></dd></div>
+          <div id="cat-result-supply-row" hidden><dt>Besleme gerilimi</dt><dd id="cat-result-supply"></dd></div>
+          <div id="cat-result-load-row" hidden><dt>H köprüsü örnek yükü</dt><dd>20,7 mH · 13 Ω</dd></div>
         </dl>
         <div class="cat-result-limits">
           <h2>Model sınırları</h2>

@@ -38,8 +38,9 @@ function getCatDrive() {
 }
 
 function catDriveValid(drive) {
-  if (!validDrive(drive) || !Number.isFinite(drive.frequency) || drive.frequency < 1 || drive.frequency > 10000 ||
-      !Number.isFinite(drive.current) || drive.current < 0.01 || drive.current > 10) return false;
+  if (!drive || !Number.isFinite(drive.frequency) || drive.frequency < 1 || drive.frequency > 10000) return false;
+  if (isBridgeDrive(drive)) return Number.isFinite(drive.voltage) && drive.voltage >= 12 && drive.voltage <= 36;
+  if (!validDrive(drive) || !Number.isFinite(drive.current) || drive.current < 0.01 || drive.current > 10) return false;
   if (drive.kind === "sine") return true;
   const { rise, fall, on } = pulseTimings(drive, drive.frequency);
   return rise + fall <= on * (1 + 1e-12);
@@ -47,42 +48,67 @@ function catDriveValid(drive) {
 
 function savedCatDrive() {
   const drive = getCatDrive();
+  if (isBridgeDrive(drive)) {
+    return { kind: drive.kind, frequency: drive.frequency, voltage: el("cat-bridge-voltage").valueAsNumber };
+  }
   if (drive.kind === "sine") {
     return { ...defaultCatDrive, frequency: drive.frequency, current: drive.current };
   }
   return drive;
 }
 
-function catCurrent(drive, fraction) {
-  if (drive.kind === "sine") return drive.current * Math.sin(2 * Math.PI * fraction);
-  return pulseSample(fraction / drive.frequency, pulseTimings(drive, drive.frequency), drive.kind === "bipolar", drive.current).i;
-}
-
-function catPeakPhase(drive) {
-  if (drive.kind === "sine") return 0.25;
-  const { rise, on, fall, period } = pulseTimings(drive, drive.frequency);
-  return (rise + on - fall) / (2 * period);
+function catSignal(drive) {
+  if (isBridgeDrive(drive)) return bridgeSignal(drive);
+  if (drive.kind === "sine") {
+    return { peak: drive.current, peakPhase: 0.25, edges: [], currentAt: phase => drive.current * Math.sin(2 * Math.PI * phase) };
+  }
+  const timing = pulseTimings(drive, drive.frequency);
+  const { rise, on, fall, period, slot } = timing;
+  const bipolar = drive.kind === "bipolar";
+  const edges = (bipolar ? [0, slot] : [0]).flatMap(start =>
+    [start, start + rise, start + on - fall, start + on].map(time => time / period));
+  return {
+    peak: drive.current,
+    peakPhase: (rise + on - fall) / (2 * period),
+    edges,
+    currentAt: phase => pulseSample(phase * period, timing, bipolar, drive.current).i,
+  };
 }
 
 function showCatPeak() {
   const drive = savedCatDrive();
-  if (catDriveValid(drive)) el("cat-field-phase").value = catPeakPhase(drive);
+  if (catDriveValid(drive)) el("cat-field-phase").value = catSignal(drive).peakPhase;
   drawCatResultTime();
 }
 
 function setCatDrive(drive) {
-  for (const [key, id] of Object.entries(catDriveInputs)) el(id).value = drive[key];
-  el("cat-field-phase").value = catPeakPhase(drive);
+  for (const [key, id] of Object.entries(catDriveInputs)) el(id).value = drive[key] ?? defaultCatDrive[key];
+  el("cat-bridge-voltage").value = drive.voltage ?? DEFAULT_BRIDGE_VOLTAGE;
+  el("cat-field-phase").value = catSignal(drive).peakPhase;
 }
 
 function updateCatDrive() {
   const drive = savedCatDrive();
-  const pulse = drive.kind !== "sine";
+  const bridge = isBridgeDrive(drive);
+  const pulse = !bridge && drive.kind !== "sine";
+  el("cat-current-field").hidden = bridge;
+  el("cat-current").disabled = bridge;
+  el("cat-bridge-field").hidden = !bridge;
+  el("cat-bridge-voltage").disabled = !bridge;
+  el("cat-bridge-note").hidden = !bridge;
+  el("cat-bridge-legend").hidden = !bridge;
+  el("cat-result-bridge-legend").hidden = !bridge;
+  el("cat-result-supply-row").hidden = !bridge;
+  el("cat-result-load-row").hidden = !bridge;
   el("cat-pulse-controls").hidden = !pulse;
   for (const id of ["cat-duty", "cat-rise", "cat-fall"]) el(id).disabled = !pulse;
   let message = "Frekans 1–10.000 Hz.";
   if (!catDriveValid(drive)) {
-    message = pulse ? "Sürüşü kontrol edin. İki kenarın toplamı darbe süresini aşamaz." : message;
+    if (bridge) message += " Besleme gerilimi 12–36 V.";
+    if (pulse) message = "Sürüşü kontrol edin. İki kenarın toplamı darbe süresini aşamaz.";
+  } else if (bridge) {
+    const signal = bridgeSignal(drive);
+    message = `Periyot ${number.format(1000 / drive.frequency)} ms · Köprü ±${number.format(signal.voltagePeak)} V · Tepe akımı ${number.format(signal.peak)} A`;
   } else if (pulse) {
     const timing = pulseTimings(drive, drive.frequency);
     message = `Periyot ${number.format(timing.period * 1000)} ms · Darbe ${number.format(timing.on * 1000)} ms`;
@@ -105,26 +131,34 @@ function drawCatWave(target = catWaveCanvas) {
   context.scale(dpr, dpr);
   const drive = savedCatDrive();
   if (!catDriveValid(drive)) return;
+  const signal = catSignal(drive);
   const px = phase => 12 + phase * (width - 24);
-  const py = value => height / 2 - value / drive.current * (height / 2 - 14);
+  const py = fraction => height / 2 - fraction * (height / 2 - 14);
   context.strokeStyle = "#405361";
   context.beginPath();
   context.moveTo(px(0), py(0));
   context.lineTo(px(1), py(0));
   context.stroke();
-  const samples = Array.from({ length: 201 }, (_, i) => i / 200);
-  if (drive.kind !== "sine") {
-    const { period, slot, rise, on, fall } = pulseTimings(drive, drive.frequency);
-    for (const start of drive.kind === "bipolar" ? [0, slot] : [0]) {
-      for (const t of [start, start + rise, start + on - fall, start + on]) samples.push(t / period);
-    }
-    samples.sort((a, b) => a - b);
+  if (signal.voltageAt) {
+    const boundaries = [0, ...signal.edges, 1];
+    context.strokeStyle = "#ffb47a";
+    context.beginPath();
+    boundaries.slice(1).forEach((right, index) => {
+      const left = boundaries[index];
+      const y = py(signal.voltageAt((left + right) / 2) / signal.voltagePeak);
+      if (index) context.lineTo(px(left), y);
+      else context.moveTo(px(left), y);
+      context.lineTo(px(right), y);
+    });
+    context.stroke();
   }
+  target.setAttribute("aria-label", signal.voltageAt ? "Bir periyotta köprü gerilimi ve bobin akımı" : "Bir periyotta bobin akımı ve seçili zaman");
+  const samples = Array.from({ length: 201 }, (_, i) => i / 200).concat(signal.edges).sort((a, b) => a - b);
   context.strokeStyle = "#79ded0";
   context.lineWidth = 2;
   context.beginPath();
   samples.forEach((phase, i) => {
-    const y = py(catCurrent(drive, phase));
+    const y = py(signal.currentAt(phase) / signal.peak);
     if (i) context.lineTo(px(phase), y);
     else context.moveTo(px(phase), y);
   });
@@ -132,7 +166,7 @@ function drawCatWave(target = catWaveCanvas) {
   const phase = el("cat-field-phase").valueAsNumber;
   context.fillStyle = "#ffb47a";
   context.beginPath();
-  context.arc(px(phase), py(catCurrent(drive, phase)), 3.5, 0, 2 * Math.PI);
+  context.arc(px(phase), py(signal.currentAt(phase) / signal.peak), 3.5, 0, 2 * Math.PI);
   context.fill();
 }
 
@@ -178,7 +212,8 @@ function updateCatResultSummary() {
   el("cat-result-turns").textContent = number.format(catField.turns);
   el("cat-result-frequency").textContent = `${number.format(drive.frequency)} Hz`;
   el("cat-result-kind").textContent = el("cat-wave").selectedOptions[0].textContent;
-  el("cat-result-current").textContent = `${number.format(drive.current)} A`;
+  el("cat-result-current").textContent = `${number.format(catSignal(drive).peak)} A`;
+  if (isBridgeDrive(drive)) el("cat-result-supply").textContent = `${number.format(drive.voltage)} V`;
   const difference = 100 * Math.abs(catField.axisB / catField.axisCheck - 1);
   el("cat-result-axis").textContent = `Elmer hesabı tamamlandı. Bobin ekseninde, bobin düzleminden 30 mm yukarıda, ` +
     `1 amper-sarım için Elmer ${number.format(catField.axisB)} µT, analitik halka hesabı ${number.format(catField.axisCheck)} µT. ` +
@@ -413,10 +448,10 @@ el("cat-drive-jump").addEventListener("click", () => {
   el("cat-drive-settings").scrollIntoView({ block: "center" });
   el("cat-wave").focus({ preventScroll: true });
 });
-for (const id of Object.values(catDriveInputs)) {
+for (const id of [...Object.values(catDriveInputs), "cat-bridge-voltage"]) {
   el(id).addEventListener("input", () => {
     const drive = savedCatDrive();
-    if (catDriveValid(drive)) el("cat-field-phase").value = catPeakPhase(drive);
+    if (catDriveValid(drive)) el("cat-field-phase").value = catSignal(drive).peakPhase;
     updateFit();
   });
 }
@@ -445,9 +480,10 @@ function drawCatField() {
   const slice = upper || grid;
   const drive = savedCatDrive();
   if (!catDriveValid(drive)) return;
+  const signal = catSignal(drive);
   const phase = el("cat-field-phase").valueAsNumber;
-  const current = catCurrent(drive, phase);
-  const phaseFraction = Math.abs(current) / drive.current;
+  const current = signal.currentAt(phase);
+  const phaseFraction = Math.min(1, Math.abs(current) / signal.peak);
   const [xmin, xmax, ymin, ymax] = slice.extent;
   const lw = grid.settings.length / 300;
   const lh = (upper ? grid.settings.width : grid.settings.height) / 144;
@@ -483,11 +519,12 @@ function drawCatField() {
   context.fillRect(left + w + 14, top, 10, h);
   context.fillStyle = "#cbdbe4";
   context.font = "12px system-ui";
-  const peak = max * drive.current * grid.turns;
+  const peak = max * signal.peak * grid.turns;
   context.fillText(`${number.format(peak)} µT`, left + w + 28, top + 12);
   context.fillText("0", left + w + 28, top + h);
   fieldCanvas.setAttribute("aria-label", `${upper ? "Üst" : "Yan"} izdüşümde Elmer manyetik alan haritası`);
-  el("cat-field-time").textContent = `${number.format(1000 * phase / drive.frequency)} ms · ${number.format(current)} A`;
+  const bridgeVoltage = signal.voltageAt ? ` · Köprü ${number.format(signal.voltageAt(phase))} V` : "";
+  el("cat-field-time").textContent = `${number.format(1000 * phase / drive.frequency)} ms · ${number.format(current)} A${bridgeVoltage}`;
   el("cat-field-range").textContent = `Renk aralığı 0–${number.format(peak)} µT · ${grid.turns} sarım${upper ? ` · Yatay kesit bobin düzleminden ${number.format(upper.heightMm)} mm yukarıda` : " · Düşey orta kesit"}.`;
 }
 
@@ -516,18 +553,21 @@ el("cat-export-csv").addEventListener("click", () => {
   const slice = isTop ? grid.top : grid;
   const [xmin, xmax, ymin, ymax] = slice.extent;
   const drive = savedCatDrive();
+  const signal = catSignal(drive);
   const phase = el("cat-field-phase").valueAsNumber;
-  const current = catCurrent(drive, phase);
+  const current = signal.currentAt(phase);
   const time = 1000 * phase / drive.frequency;
   const ampTurns = Math.abs(current) * grid.turns;
-  const rows = ["slice,model_x_mm,model_y_mm,model_z_mm,slice_height_from_coil_mm,time_ms,current_A,coil,turns,frequency_Hz,waveform,peak_current_A,B_uT"];
+  const bridgeColumns = signal.voltageAt ? ",supply_V,bridge_output_V" : "";
+  const bridgeValues = signal.voltageAt ? `,${drive.voltage},${signal.voltageAt(phase)}` : "";
+  const rows = ["slice,model_x_mm,model_y_mm,model_z_mm,slice_height_from_coil_mm,time_ms,current_A,coil,turns,frequency_Hz,waveform,peak_current_A,B_uT" + bridgeColumns];
   for (const [index, value] of slice.values.entries()) {
     const x = (xmin + (xmax - xmin) * (index % grid.width) / (grid.width - 1)) * grid.settings.length / 300;
     const row = Math.floor(index / grid.width) / (grid.height - 1);
     const y = isTop ? "" : -(ymax - (ymax - ymin) * row) * grid.settings.height / 144;
     const z = isTop ? (ymin + (ymax - ymin) * row) * grid.settings.width / 144 : "";
     rows.push([isTop ? "top" : "side", x, y, z, isTop ? slice.heightMm : "", time, current,
-      grid.settings.coil, grid.turns, drive.frequency, drive.kind, drive.current, value * ampTurns].join(","));
+      grid.settings.coil, grid.turns, drive.frequency, drive.kind, signal.peak, value * ampTurns].join(",") + bridgeValues);
   }
   download(`kedi-alan-verisi-${isTop ? "ust" : "yan"}.csv`, rows.join("\n") + "\n", "text/csv;charset=utf-8");
 });

@@ -124,6 +124,10 @@ kbd { color: #b4c3cc; font: .75rem "Cascadia Mono", monospace; white-space: nowr
 #cat-current { padding-right: 66px; }
 #cat-pulse-controls .fields { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 #cat-wave-plot { height: 100px; margin-top: 9px; background: var(--plot); border-radius: 5px; }
+#cat-bridge-note p { margin: 0 0 3px; }
+.bridge-legend { display: flex; flex-wrap: wrap; gap: 4px 14px; }
+.bridge-legend span:nth-child(-n+2)::before { content: ""; display: inline-block; width: 13px; height: 2px; margin-right: 5px; vertical-align: middle; background: var(--accent); }
+.bridge-legend span:nth-child(2)::before { background: #ffb47a; }
 .cat-results-empty { padding: clamp(20px, 5vw, 42px); }
 .cat-results-empty h2 { font-size: 1.2rem; }
 .cat-results-empty p { margin: 7px 0 16px; }
