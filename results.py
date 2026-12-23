@@ -6,6 +6,13 @@ import re
 from pathlib import Path
 
 
+CW_FT_50_CONDUCTING_BODY = 2
+
+
+def significant_field_value(value):
+    return float(f"{value:.7g}")
+
+
 def line_profiles(output):
     names = (output / "cizgiler.dat.names").read_text(encoding="utf-8")
     columns = {
@@ -27,10 +34,10 @@ def line_profiles(output):
             if y != 0:
                 continue
             if x == 0:
-                axis[z] = round(math.hypot(*(float(values[i]) for i in b_indices)) * 1e6, 6)
+                axis[z] = significant_field_value(math.hypot(*(float(values[i]) for i in b_indices)) * 1e6)
             depth = round(-z - 2, 6)
             if depth in depths:
-                depths[depth][x] = round(math.hypot(*(float(values[i]) for i in e_indices)) * 1e3, 6)
+                depths[depth][x] = significant_field_value(math.hypot(*(float(values[i]) for i in e_indices)) * 1e3)
     # Each transverse profile also contains x=0. Only the axial grid belongs to B.
     axis = {z: value for z, value in axis.items() if abs(z - round(z)) < 1e-6}
     if not axis or any(not profile for profile in depths.values()):
@@ -48,8 +55,8 @@ def field_indices(columns, name):
 def field_section(vtu):
     import numpy as np
     from vtkmodules.util.numpy_support import vtk_to_numpy
-    from vtkmodules.vtkCommonDataModel import vtkImageData
-    from vtkmodules.vtkFiltersCore import vtkProbeFilter
+    from vtkmodules.vtkCommonDataModel import vtkDataObject, vtkImageData
+    from vtkmodules.vtkFiltersCore import vtkProbeFilter, vtkThreshold
     from vtkmodules.vtkIOXML import vtkXMLUnstructuredGridReader
 
     reader = vtkXMLUnstructuredGridReader()
@@ -57,7 +64,9 @@ def field_section(vtu):
     reader.UpdateInformation()
     point_arrays = reader.GetPointDataArraySelection()
     point_arrays.DisableAllArrays()
-    reader.GetCellDataArraySelection().DisableAllArrays()
+    cell_arrays = reader.GetCellDataArraySelection()
+    cell_arrays.DisableAllArrays()
+    cell_arrays.EnableArray("GeometryIds")
     for name in ("magnetic flux density", "electric field"):
         for part in ("re", "im"):
             point_arrays.EnableArray(f"{name} {part}")
@@ -65,6 +74,19 @@ def field_section(vtu):
     volume = reader.GetOutput()
     if volume.GetNumberOfCells() == 0:
         raise ValueError("VTU dosyasında geçerli bir çözüm ağı bulunamadı.")
+    if volume.GetCellData().GetArray("GeometryIds") is None:
+        raise ValueError("VTU dosyasında iletken ortamı ayıran GeometryIds alanı bulunamadı.")
+
+    # Interpolate E using only cells in the conducting block, including its surface.
+    conducting = vtkThreshold()
+    conducting.SetInputData(volume)
+    conducting.SetInputArrayToProcess(0, 0, 0, vtkDataObject.FIELD_ASSOCIATION_CELLS, "GeometryIds")
+    conducting.SetLowerThreshold(CW_FT_50_CONDUCTING_BODY)
+    conducting.SetUpperThreshold(CW_FT_50_CONDUCTING_BODY)
+    conducting.SetThresholdFunction(vtkThreshold.THRESHOLD_BETWEEN)
+    conducting.Update()
+    if conducting.GetOutput().GetNumberOfCells() == 0:
+        raise ValueError("VTU dosyasında CW-FT-50 iletken ortam gövdesi bulunamadı.")
 
     # Elmer output uses metres after Coordinate Scaling. Snapshots record mm.
     xmin, zmin = -48, -35
@@ -73,27 +95,31 @@ def field_section(vtu):
     grid.SetDimensions(columns, 1, rows)
     grid.SetOrigin(xmin / 1000, 0, zmin / 1000)
     grid.SetSpacing(0.001, 0.001, 0.001)
-    probe = vtkProbeFilter()
-    probe.SetInputData(grid)
-    probe.SetSourceData(volume)
-    probe.Update()
-    points = probe.GetOutput().GetPointData()
-    valid = vtk_to_numpy(points.GetArray("vtkValidPointMask")).astype(bool)
-    if not valid.any():
-        raise ValueError("y = 0 düzlemi çözüm ağıyla kesişmiyor.")
 
-    section = {"x": xmin, "z": zmin, "columns": columns, "rows": rows, "step": 1}
-    for key, name, scale in (("b", "magnetic flux density", 1e6), ("e", "electric field", 1e3)):
+    def sample(source, name, scale):
+        probe = vtkProbeFilter()
+        probe.SetInputData(grid)
+        probe.SetSourceData(source)
+        probe.Update()
+        points = probe.GetOutput().GetPointData()
+        valid = vtk_to_numpy(points.GetArray("vtkValidPointMask")).astype(bool)
+        if not valid.any():
+            raise ValueError(f"y = 0 düzlemi {name} alanının çözüm ağıyla kesişmiyor.")
         real = points.GetArray(f"{name} re")
         imaginary = points.GetArray(f"{name} im")
         if real is None or imaginary is None:
             raise ValueError(f"VTU dosyasında {name} alanı eksik.")
         values = np.sqrt((vtk_to_numpy(real) ** 2 + vtk_to_numpy(imaginary) ** 2).sum(axis=1)) * scale
-        section[key] = [
-            round(float(value), 5) if present and math.isfinite(value) else None
+        return [
+            significant_field_value(value) if present and math.isfinite(value) else None
             for value, present in zip(values, valid)
         ]
-    return section
+
+    return {
+        "x": xmin, "z": zmin, "columns": columns, "rows": rows, "step": 1,
+        "b": sample(volume, "magnetic flux density", 1e6),
+        "e": sample(conducting.GetOutput(), "electric field", 1e3),
+    }
 
 
 def read_result(output, *, settings, label):

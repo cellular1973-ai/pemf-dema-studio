@@ -2,7 +2,7 @@
 ! Mesh: build_mesh.py -> ElmerGrid 14 2 torus.msh -autoclean  (mm; Coordinate Scaling 1e-3)
 ! Kaynak: CoilSolver 'CoilCurrent' -> WhitneyAV otomatik alir (Body Force yok)
 ! Body 1 hava, 2 iletken model ortami, 3 derin tel, 4 sig tel
-! Frekans ve sarim akimlari calistirma sirasinda guncellenir.
+! Frekans, sarim akimlari ve sayisal kaynak iletkenligi app.py tarafindan atanir.
 
 Header
   CHECK KEYWORDS Warn
@@ -82,10 +82,11 @@ Material 2
 End
 
 Material 3
-  Name = "bobin_kaynak"   ! CoilSolver sigma*lap(phi)=0 cozer -> sigma > 0 sart; 1 S/m'de 100 Hz girdap etkisi yok
+  Name = "bobin_kaynak"
   Relative Permeability = 1.0
   Relative Permittivity = 1.0
-  Electric Conductivity = 1.0
+  ! CoilSolver icin sayisal kaynak iletkenligi: 1e-4 / f Hz, S/m.
+  Electric Conductivity = CW_FT_50_SOURCE_CONDUCTIVITY
 End
 
 Equation 1
@@ -103,7 +104,7 @@ Solver 1
   Linear System Iterative Method = "CG"
   Linear System Preconditioning = ILU1
   Linear System Max Iterations = 3000
-  Linear System Convergence Tolerance = 1.0e-10
+  Linear System Convergence Tolerance = 1.0e-8
   Linear System Residual Output = 100
   Normalize Coil Current = Logical True
   Nonlinear System Consistent Norm = Logical True
@@ -129,7 +130,7 @@ Solver 2
   BiCGStabl Polynomial Degree = 6
   Linear System Robust = Logical True
   Linear System Max Iterations = 4000
-  Linear System Convergence Tolerance = 1.0e-5   ! 1e-8'e inmiyor (~6e-6'da duruyor); dogruluk SPFD ile kontrol edilir
+  Linear System Convergence Tolerance = 1.0e-6
   Linear System Preconditioning = none
   Linear System Residual Output = 50
   Linear System Abort Not Converged = Logical True

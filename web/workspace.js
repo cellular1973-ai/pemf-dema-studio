@@ -119,7 +119,7 @@ function setView(next) {
   canvas.setAttribute("aria-label", {
     geometry: "CW-FT-50 bobininin döndürülebilir sarım geometrisi",
     b: "y = 0 düzleminde manyetik akı yoğunluğu kesiti",
-    e: "y = 0 düzleminde elektrik alan kesiti",
+    e: "y = 0 düzleminde iletken ortamın elektrik alan kesiti",
     profiles: "Seçilen Elmer alan profili ve varsa ölçüm noktaları",
     drive: "Akım, manyetik akı yoğunluğu ve indüklenen elektrik alan için darbe ve sinüs karşılaştırması",
   }[view]);
@@ -149,7 +149,8 @@ function draw() {
         settings().current / (Math.min(comparison.timing.rise, comparison.timing.fall) * 2 * Math.PI * ref.frequency * ref.current);
       el("time-readout").textContent = `${number.format(at.time * 1000)} ms`;
       drawSection(width, height, overlay, pulseBase.section, scale, peakScale);
-      el("caption").textContent = "Yaklaşık darbe kesiti · y = 0 mm · Renk ölçeği darbenin tepesine sabit";
+      el("caption").textContent = "Yaklaşık darbe kesiti · y = 0 mm · Renk ölçeği darbenin tepesine sabit" +
+        (overlay === "e" ? " · İletken model ortamı" : "");
     } else {
       drawDrive(width, height);
       el("caption").textContent = "Büyüklükler Elmer referansından düşük frekans yaklaşımıyla ölçeklenir.";
@@ -163,7 +164,9 @@ function draw() {
     el("caption").textContent = "Elmer SaveLine · Ölçüm noktalarının birimi seçili profille aynı olmalı.";
   } else {
     drawSection(width, height, view);
-    el("caption").textContent = "Elmer VTU · y = 0 mm · 1 mm örnekleme · Beyaz çizgi modeldeki ortam yüzeyi";
+    el("caption").textContent = view === "e" ?
+      "Elmer VTU · y = 0 mm · İletken model ortamı · 20.000 S/m (ölçekli)" :
+      "Elmer VTU · y = 0 mm · 1 mm örnekleme · Beyaz çizgi modeldeki ortam yüzeyi";
   }
 }
 
@@ -384,6 +387,7 @@ function drawDrive(width, height) {
 }
 
 const palette = [[19, 24, 48], [56, 59, 110], [34, 116, 137], [61, 175, 155], [246, 219, 116]];
+const coilMediumSurface = -2;
 function heatColor(fraction) {
   const value = Math.max(0, Math.min(1, fraction)) * (palette.length - 1);
   const lower = Math.min(Math.floor(value), palette.length - 2);
@@ -392,9 +396,12 @@ function heatColor(fraction) {
 
 function drawSection(width, height, key, section = result.section, scale = 1, peakScale = 1) {
   const { x, z, columns, rows, step } = section;
-  const values = section[key].map(value => value === null ? null : value * scale);
+  // Previous project files can contain E samples above the CW-FT-50 conducting block.
+  const samples = key === "e" ? section.e.map((value, index) =>
+    z + Math.floor(index / columns) * step <= coilMediumSurface ? value : null) : section.b;
+  const values = samples.map(value => value === null ? null : value * scale);
   const unit = key === "b" ? "µT" : "mV/m";
-  const limit = Math.max(...section[key]) * peakScale || 1;
+  const limit = Math.max(...samples) * peakScale || 1;
   const factor = Math.min((width - 104) / columns, (height - 66) / rows);
   const left = (width - columns * factor - 28) / 2;
   const top = (height - rows * factor - 22) / 2;
@@ -416,7 +423,7 @@ function drawSection(width, height, key, section = result.section, scale = 1, pe
   ctx.drawImage(raster, left, top, w, h);
   ctx.strokeStyle = "#d5e0e8";
   ctx.setLineDash([4, 4]);
-  const surfaceY = top + (rows - 0.5 - (-2 - z) / step) * factor;
+  const surfaceY = top + (rows - 0.5 - (coilMediumSurface - z) / step) * factor;
   ctx.beginPath();
   ctx.moveTo(left, surfaceY);
   ctx.lineTo(left + w, surfaceY);

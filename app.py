@@ -59,6 +59,10 @@ def settings_from(data):
 
 def make_sif(settings):
     text = (MODEL / "torus.sif").read_text(encoding="utf-8")
+    source_sigma = "CW_FT_50_SOURCE_CONDUCTIVITY"
+    if text.count(source_sigma) != 1:
+        raise ValueError("Elmer şablonunda tek bir bobin kaynak iletkenliği bekleniyordu.")
+    text = text.replace(source_sigma, f"{1e-4 / settings['frequency']:.12g}")
     # The archived SIF contains angular frequency in two separate solver sections.
     omega = f"{math.tau * settings['frequency']:.12g}"
     text, count = re.subn(r"(?m)^(\s*Angular Frequency = )[^\n]+", rf"\g<1>{omega}", text)

@@ -77,10 +77,14 @@ position_mm,value
 ## Model ve sonuç dosyaları
 
 - Geometri ve sonlu eleman ağı mevcut CW‑FT‑50 modelinden gelir. İlk sürüm sabit ağı kullanır. Giriş aralıkları 1–10.000 Hz ve 0,01–10 A tepe akımıdır. Uygulama seçilen sinüsoidal frekansta harmonik çözüm yapar. Karşılaştırma örneği 100 Hz, 1 A, B bağlantısıdır.
-- Bu ağ ve malzeme ayarıyla 1 Hz, 1 A, B bağlantısı koşusu tamamlandı. 10 kHz üst sınır denemesinde harmonik alan çözücüsünün yakınsaması doğrulanamadı.
-- Model ortamı arşiv SIF dosyasındaki ölçekli `2.0e4 S/m` iletkenliği kullanır. Bu değerle elde edilen B ve E alanları seçilen modelin sonuçlarıdır. Frekans aralığı yazılımın çalışma kapsamını belirtir. Alanların fiziksel doğruluğu için ölçüm ve ağ yakınsaması frekansa göre değerlendirilir.
+- CW‑FT‑50 için kaynak telin sayısal iletkenliği `1e-4 / f` S/m olarak atanır. `f` Hz cinsinden sürüş frekansıdır. CoilSolver toleransı `1e-8`, harmonik çözücünün toleransı `1e-6` değerindedir. Bu değerler çözücü yakınsaması içindir ve fiziksel doğruluk ölçütü olarak kullanılmaz.
+- Model ortamı arşiv SIF dosyasındaki ölçekli `2.0e4 S/m` iletkenliği kullanır. E kesiti ve renk ölçeği iletken model ortamına aittir. Profil ve kesit değerleri yedi anlamlı basamakla kaydedilir. Alanların fiziksel doğruluğu için ölçüm ve ağ yakınsaması frekansa göre değerlendirilir.
 - Harmonik alan çözücüsü yakınsama ölçütüne ulaşamadığında koşu başarısız olarak işaretlenir. İşlem 30 dakikada tamamlanmazsa durdurulur. Her iki durumda da Elmer günlüğü saklanır.
 - Her çözümün ham VTU dosyası, SIF girdisi ve günlük dosyası ayrı bir `runs/` klasöründe saklanır. Bir ham VTU dosyası yaklaşık 144 MB olabilir. Proje JSON dosyası görüntülenen kesitleri ve çizgi profillerini içerir. Ham VTU dosyası çözüm klasöründe bulunur.
 - Elmer ayrı kurulup ayrı bir işlem olarak çalıştırılır. Uygulamayla Elmer ikilileri dağıtılmaz.
+
+### CW‑FT‑50 gerileme testleri
+
+Python 3.12 ortamına `requirements.txt` dosyasındaki bağımlılıkları kurduktan sonra `py -3.12 -m unittest discover -s tests -v` ile SIF oluşturma, düşük genlikli E profilleri ve E kesiti testlerini çalıştırın. Elmer kuruluysa aynı komutu `PEMF_RUN_ELMER_TESTS=1` ortam değişkeniyle çalıştırarak 1 Hz, 100 Hz ve 10 kHz’de her iki bağlantının çözümünü de sınayın.
 
 Bu çalışma alanının kaynak kodu MIT lisansı ile sunulur. Elmer, NumPy ve VTK kendi lisanslarına tabidir.
