@@ -114,6 +114,19 @@ kbd { color: #b4c3cc; font: .75rem "Cascadia Mono", monospace; white-space: nowr
 #cat-placement-detail { font-size: .85rem; margin-top: 10px; min-height: 3em; }
 #cat-notice { margin-top: 12px; }
 .photo-panel { margin-top: 16px; }
+.voxel-status { padding: 12px 16px; overflow-wrap: anywhere; }
+.voxel-status:empty { display: none; }
+.voxel-layout { display: grid; grid-template-columns: minmax(0, 1fr) 292px; gap: 16px; padding: 16px; }
+.voxel-controls { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+.voxel-controls > span { color: var(--muted); font-size: .85rem; }
+#voxel-slice { height: clamp(270px, 52vh, 500px); background: var(--plot); border-radius: 8px; image-rendering: pixelated; }
+.voxel-info { min-width: 0; border: 1px solid var(--line); border-radius: 8px; padding: 13px; }
+.voxel-info h3 { margin: 0; font-size: .94rem; }
+.voxel-info .setup-details { margin: 6px 0 14px; }
+.voxel-info p { margin-top: 10px; font-size: .8rem; }
+.voxel-labels { list-style: none; padding: 0; margin: 6px 0 0; columns: 1; }
+.voxel-labels li { display: flex; align-items: center; gap: 7px; padding: 3px 0; font-size: .83rem; }
+.voxel-swatch { width: .8rem; height: .8rem; flex: none; border-radius: 3px; }
 .photo-layout { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 22px; padding: 16px; }
 .photo-layout form { padding: 0; }
 .photo-layout input[type=file] { margin-top: 8px; max-width: 100%; }
@@ -192,6 +205,7 @@ dialog label { margin-top: 12px; }
   .home-panel { padding: 15px; }
   .cat-workspace { grid-template-columns: 1fr; grid-template-areas: "viewer" "setup"; }
   .photo-layout { grid-template-columns: 1fr; }
+  .voxel-layout { grid-template-columns: minmax(0, 1fr); }
   .cat-results-grid { grid-template-columns: minmax(0, 1fr); grid-template-areas: "map" "drive" "info"; }
 }
 @media (max-width: 540px) {

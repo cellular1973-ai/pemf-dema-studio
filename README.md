@@ -12,6 +12,12 @@ PEMF / DEMA Studio yerel model ve simülasyon çalışma alanıdır. Ana ekran k
 - İki yerleşim aynı vücut geometrisini kullanır. Konum 1 kafes kirişleri üzerindedir. Konum 2 alt bobin çiftinin üzerindedir. Görünüm vücut koordinatlarında, yerleşim bilgileri kafes koordinatlarındadır.
 - Kedi proje dosyası model adını, yerleşimi, görünümü, seçili vücut bölgesini ve varsa fotoğraftan elde edilen gövde ölçülerini kaydeder. Fotoğraf dosyaya eklenmez.
 
+## Voksel anatomi
+
+**Model çalışma alanı → Voksel anatomi** ile SPARC CatSpine3 bel–sakrum örneği açılır. Altı doku etiketi aksiyel, koronal ve sagital kesitlerde milimetre ölçeğiyle incelenebilir. [Veri kaynağı, lisans ve etiketler](model/sparc/README.md)
+
+**NIfTI dosyası aç** düğmesi fiziksel voksel ölçeği içeren, 0–255 arası etiketli, tek dosyalı 3B NIfTI-1 haritalarını (`.nii` ve `.nii.gz`) tarayıcıda işler. Anatomik yönler başlıktan güvenle okunabildiğinde gösterilir. Bu panel anatomik inceleme içindir. Sonlu eleman hesabı çalışma alanındaki mevcut kedi geometrisiyle yapılır.
+
 ## Fotoğrafla manyetik alan önizlemesi
 
 Fotoğraf eklemeden hesaplamak için **Model çalışma alanı** içinde **Elmer ile B alanını hesapla** düğmesine tıklayın. Yan kesit için varsayılan standart kedi modeli 30 cm uzunluk ve 14,4 cm gövde yüksekliği kullanır. Fotoğrafla ölçü almak için aşağıdaki adımları izleyin.

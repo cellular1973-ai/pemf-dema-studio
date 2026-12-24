@@ -9,6 +9,7 @@
   <script src="/cat-model.js" defer></script>
   <script src="/workspace.js" defer></script>
   <script src="/cat-photo.js" defer></script>
+  <script src="/voxel.js" defer></script>
 </head>
 <body>
   <header class="topbar">
@@ -79,6 +80,7 @@
     <div class="project-heading">
       <div><p class="eyebrow">YETİŞKİN KEDİ · SFENKS POZİSYONU</p><h1 id="cat-title">Yetişkin kedi – Sfenks</h1><p class="muted">Parametrik vücut geometrisi · mm</p></div>
       <div class="top-actions">
+        <button id="cat-voxel-toggle" class="quiet" type="button" aria-controls="cat-voxels" aria-expanded="false">Voksel anatomi</button>
         <button id="cat-drive-jump" class="quiet" type="button">Frekans ve darbe</button>
         <button id="save-cat" class="quiet" type="button">Projeyi kaydet</button>
       </div>
@@ -117,6 +119,45 @@
         </form>
       </aside>
     </div>
+    <section id="cat-voxels" class="panel photo-panel" aria-labelledby="cat-voxel-title" hidden>
+      <div class="panel-header"><h2 id="cat-voxel-title" tabindex="-1">Voksel anatomi</h2>
+        <div class="top-actions">
+          <button id="voxel-example" type="button" class="quiet">SPARC örneğini aç</button>
+          <button id="voxel-open" type="button" class="quiet">NIfTI dosyası aç…</button>
+          <input id="voxel-file" type="file" accept=".nii,.gz" hidden>
+        </div>
+      </div>
+      <p id="voxel-status" class="voxel-status muted" role="status"></p>
+      <div id="voxel-view" class="voxel-layout" hidden>
+        <div class="voxel-display">
+          <div class="voxel-controls">
+            <span id="voxel-plane-label">Kesit düzlemi</span>
+            <div class="tabs" role="group" aria-labelledby="voxel-plane-label">
+              <button type="button" data-voxel-plane="0" aria-pressed="true">Aksiyel</button>
+              <button type="button" data-voxel-plane="1" aria-pressed="false">Koronal</button>
+              <button type="button" data-voxel-plane="2" aria-pressed="false">Sagital</button>
+            </div>
+          </div>
+          <canvas id="voxel-slice" aria-label="Etiketli doku kesiti"></canvas>
+          <div class="profile-controls time-controls cat-field-time">
+            <label for="voxel-position">Kesit</label>
+            <input type="range" id="voxel-position" min="0" max="1" value="0" step="1">
+            <output id="voxel-position-text" for="voxel-position"></output>
+          </div>
+        </div>
+        <aside class="voxel-info" aria-labelledby="voxel-data-title">
+          <h3 id="voxel-data-title">Veri bilgileri</h3>
+          <dl class="setup-details">
+            <div><dt>Hacim</dt><dd id="voxel-size"></dd></div>
+            <div><dt>Voksel aralığı</dt><dd id="voxel-spacing"></dd></div>
+          </dl>
+          <h3>Doku etiketleri</h3>
+          <ul id="voxel-labels" class="voxel-labels"></ul>
+          <p id="voxel-credit" class="muted" hidden>Liang ve ark. (2025) · SPARC CatSpine3 · <a href="https://discover.pennsieve.io/datasets/482" target="_blank" rel="noopener noreferrer">Kaynak veri</a> · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a></p>
+          <p class="muted">Bu bölüm anatomik etiketleri gösterir. Elmer alan hesabı mevcut parametrik kedi modelini kullanır.</p>
+        </aside>
+      </div>
+    </section>
     <section class="panel photo-panel" aria-labelledby="photo-title">
       <div class="panel-header"><h2 id="photo-title">Kedi modelinde B alanı hesabı</h2></div>
       <div class="photo-layout">
