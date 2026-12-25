@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { readNiftiLabels, voxelSlice } from "../web/nifti.mjs";
+import { gzipSync } from "node:zlib";
+import { readNiftiCT, readNiftiLabels, readNrrdCT, voxelSlice } from "../web/nifti.mjs";
 
 function fixture({ little = true, qform = true } = {}) {
   const blob = new Uint8Array(352 + 12 * 4);
@@ -58,4 +59,42 @@ test("rejects truncated volumes and non-integer label values", async () => {
   await assert.rejects(readNiftiLabels(stream(bytes.subarray(0, bytes.length - 2))), /kesilmiş/);
   new DataView(bytes.buffer).setFloat32(352, 1.5, true);
   await assert.rejects(readNiftiLabels(stream(bytes)), /tam sayı/);
+});
+
+test("keeps signed CT values and applies NIfTI calibration to the intensity window", async () => {
+  const bytes = fixture({ little: false, qform: false });
+  const header = new DataView(bytes.buffer);
+  header.setFloat32(112, 2, false);
+  header.setFloat32(116, -1024, false);
+  header.setFloat32(352, -4, false);
+  const study = await readNiftiCT(stream(bytes));
+  assert.equal(study.slope, 2);
+  assert.equal(study.intercept, -1024);
+  assert.deepEqual(study.window, [-1032, -1000]);
+  assert.deepEqual([...voxelSlice(study, 0, 0).pixels], [5, 6, 3, 4, -4, 2]);
+  await assert.rejects(readNiftiLabels(stream(bytes)), /Ölçeklenmemiş/);
+});
+
+function nrrd(encoding, payload) {
+  const header = ["NRRD0005", "type: short", "dimension: 3", "space: left-posterior-superior",
+    "sizes: 2 2 2", "space directions: (0.6,0,0) (0,0.8,0) (0,0,1.2)", "endian: big",
+    `encoding: ${encoding}`, "space origin: (10,20,30)", "test:=with : separated metadata", "", ""].join("\r\n");
+  return new Blob([header, payload]);
+}
+
+test("opens raw and gzip NRRD CT with LPS orientation and physical slice position", async () => {
+  const pixels = new Uint8Array(16);
+  const view = new DataView(pixels.buffer);
+  [-1024, -100, 0, 80, 95, 300, 800, 1600].forEach((value, index) => view.setInt16(index * 2, value));
+  for (const [encoding, payload] of [["raw", pixels], ["gzip", gzipSync(pixels)]]) {
+    const study = await readNrrdCT(nrrd(encoding, payload));
+    assert.equal(study.anatomical, true);
+    assert.deepEqual(study.spacing, [0.6, 0.8, 1.2]);
+    assert.deepEqual(study.window, [-1024, 1600]);
+    const slice = voxelSlice(study, 0, 0);
+    assert.equal(slice.mm, 30);
+    assert.deepEqual([...slice.pixels], [-100, -1024, 80, 0]);
+  }
+  await assert.rejects(readNrrdCT(nrrd("raw", pixels.subarray(0, 14))), /kesilmiş/);
+  await assert.rejects(readNrrdCT(nrrd("gzip", gzipSync(pixels).subarray(0, -3))));
 });

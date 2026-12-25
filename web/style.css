@@ -114,6 +114,11 @@ kbd { color: #b4c3cc; font: .75rem "Cascadia Mono", monospace; white-space: nowr
 #cat-placement-detail { font-size: .85rem; margin-top: 10px; min-height: 3em; }
 #cat-notice { margin-top: 12px; }
 .photo-panel { margin-top: 16px; }
+.voxel-source { display: flex; align-items: center; flex-wrap: wrap; gap: 9px; padding: 12px 16px; }
+.voxel-source p, .voxel-source details { margin: 0; font-size: .86rem; }
+.voxel-source details { flex-basis: 100%; }
+.voxel-source summary { width: fit-content; cursor: pointer; }
+.voxel-source li { margin-top: 6px; }
 .voxel-status { padding: 12px 16px; overflow-wrap: anywhere; }
 .voxel-status:empty { display: none; }
 .voxel-layout { display: grid; grid-template-columns: minmax(0, 1fr) 292px; gap: 16px; padding: 16px; }
@@ -127,6 +132,9 @@ kbd { color: #b4c3cc; font: .75rem "Cascadia Mono", monospace; white-space: nowr
 .voxel-labels { list-style: none; padding: 0; margin: 6px 0 0; columns: 1; }
 .voxel-labels li { display: flex; align-items: center; gap: 7px; padding: 3px 0; font-size: .83rem; }
 .voxel-swatch { width: .8rem; height: .8rem; flex: none; border-radius: 3px; }
+#voxel-window { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: 8px; margin: 8px 0 0; padding: 10px; border: 1px solid var(--line); border-radius: 8px; }
+#voxel-window legend, #voxel-window label { font-size: .83rem; }
+#voxel-window button, #voxel-window-status { grid-column: 1 / -1; }
 .photo-layout { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 22px; padding: 16px; }
 .photo-layout form { padding: 0; }
 .photo-layout input[type=file] { margin-top: 8px; max-width: 100%; }

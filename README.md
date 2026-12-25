@@ -16,7 +16,12 @@ PEMF / DEMA Studio yerel model ve simülasyon çalışma alanıdır. Ana ekran k
 
 **Model çalışma alanı → Voksel anatomi** ile SPARC CatSpine3 bel–sakrum örneği açılır. Altı doku etiketi aksiyel, koronal ve sagital kesitlerde milimetre ölçeğiyle incelenebilir. [Veri kaynağı, lisans ve etiketler](model/sparc/README.md)
 
-**NIfTI dosyası aç** düğmesi fiziksel voksel ölçeği içeren, 0–255 arası etiketli, tek dosyalı 3B NIfTI-1 haritalarını (`.nii` ve `.nii.gz`) tarayıcıda işler. Anatomik yönler başlıktan güvenle okunabildiğinde gösterilir. Bu panel anatomik inceleme içindir. Sonlu eleman hesabı çalışma alanındaki mevcut kedi geometrisiyle yapılır.
+**NIfTI etiket dosyası aç** düğmesi fiziksel voksel ölçeği içeren, 0–255 arası etiketli, tek dosyalı 3B NIfTI-1 haritalarını (`.nii` ve `.nii.gz`) tarayıcıda işler.
+
+**Voksel anatomi → Kedi BT** ile tek dosyalı 3B NIfTI-1 veya ham/gzip NRRD (`.nrrd`) hacimleri ayrı bir gri tonlu görünümde açılır. Kesitlerin siyah ve beyaz yoğunluk sınırları ayarlanabilir. Dosyalar tarayıcıda işlenir. Anatomik yönler başlıktan güvenle okunabildiğinde gösterilir. Bu panel anatomik inceleme içindir. Sonlu eleman hesabı çalışma alanındaki mevcut kedi geometrisiyle yapılır.
+
+- 3D Anatomy Studios, aynı evcil kedi diseksiyon örneğinin farklı bölgelerini BT ile taradı. MorphoSource serisi DICOM biçimindedir ve erişim için hesap gerekir. Kuyruk ucuna uzanan arka seride diz ve ayak bölgelerinde görüntü alanı kesintileri vardır. DICOM serisini 3D Slicer'da NIfTI veya NRRD olarak dışa aktarın. Yerel görüntüleyici 160 milyon voksele ve 352 MiB açılmış piksel verisine kadar destekler. Daha büyük seriler için dışa aktarmadan önce çözünürlüğü düşürün. [3D Anatomy Studios](https://3danatomystudios.com/portfolio/digital-rendering-of-a-complete-cat-skeleton/) · [MorphoSource arka gövde kaydı ve kullanım koşulları](https://www.morphosource.org/concern/media/000360846?locale=en)
+- KrauseriV’nin göğüs ve karın BT hacmi NRRD biçiminde listelenmiştir. [Embodi3D veri kaydı](https://www.embodi3d.com/files/file/67709-abdomen-soft-tissue/)
 
 ## Fotoğrafla manyetik alan önizlemesi
 

@@ -121,11 +121,27 @@
     </div>
     <section id="cat-voxels" class="panel photo-panel" aria-labelledby="cat-voxel-title" hidden>
       <div class="panel-header"><h2 id="cat-voxel-title" tabindex="-1">Voksel anatomi</h2>
-        <div class="top-actions">
-          <button id="voxel-example" type="button" class="quiet">SPARC örneğini aç</button>
-          <button id="voxel-open" type="button" class="quiet">NIfTI dosyası aç…</button>
-          <input id="voxel-file" type="file" accept=".nii,.gz" hidden>
+        <div class="tabs" role="group" aria-label="Anatomi veri türü">
+          <button id="voxel-label-mode" type="button" aria-pressed="true">SPARC ve etiketler</button>
+          <button id="voxel-ct-mode" type="button" aria-pressed="false">Kedi BT</button>
         </div>
+      </div>
+      <div class="voxel-source" id="voxel-label-source">
+        <button id="voxel-example" type="button" class="quiet">SPARC örneğini aç</button>
+        <button id="voxel-open" type="button" class="quiet">NIfTI etiket dosyası aç…</button>
+        <input id="voxel-file" type="file" accept=".nii,.nii.gz" hidden>
+      </div>
+      <div class="voxel-source" id="voxel-ct-source" hidden>
+        <button id="voxel-ct-open" type="button" class="quiet">BT dosyası aç…</button>
+        <input id="voxel-ct-file" type="file" accept=".nrrd,.nii,.nii.gz" hidden>
+        <p class="muted">.nrrd, .nii veya .nii.gz · Dosya tarayıcınızda açılır.</p>
+        <details>
+          <summary>Kedi BT veri kaynakları</summary>
+          <ul>
+            <li><a href="https://3danatomystudios.com/portfolio/digital-rendering-of-a-complete-cat-skeleton/" target="_blank" rel="noopener noreferrer">3D Anatomy Studios</a> — Birden fazla bölgesel çekimden oluşan evcil kedi BT serisi. <a href="https://www.morphosource.org/concern/media/000360846?locale=en" target="_blank" rel="noopener noreferrer">MorphoSource arka gövde kaydı</a> · <a href="https://slicer.readthedocs.io/en/latest/user_guide/modules/dicom.html" target="_blank" rel="noopener noreferrer">DICOM’u 3D Slicer’a aktarma</a></li>
+            <li><a href="https://www.embodi3d.com/files/file/67709-abdomen-soft-tissue/" target="_blank" rel="noopener noreferrer">KrauseriV · Embodi3D</a> — Göğüs ve karın BT hacmi (.nrrd).</li>
+          </ul>
+        </details>
       </div>
       <p id="voxel-status" class="voxel-status muted" role="status"></p>
       <div id="voxel-view" class="voxel-layout" hidden>
@@ -153,6 +169,15 @@
           </dl>
           <h3>Doku etiketleri</h3>
           <ul id="voxel-labels" class="voxel-labels"></ul>
+          <fieldset id="voxel-window" hidden>
+            <legend>Yoğunluk penceresi</legend>
+            <label for="voxel-window-low">Siyah sınırı</label>
+            <input type="number" id="voxel-window-low" step="any">
+            <label for="voxel-window-high">Beyaz sınırı</label>
+            <input type="number" id="voxel-window-high" step="any">
+            <button type="button" id="voxel-window-reset" class="quiet">Otomatik aralık</button>
+            <p id="voxel-window-status" role="status" hidden>Beyaz sınırı siyah sınırından büyük olmalıdır.</p>
+          </fieldset>
           <p id="voxel-credit" class="muted" hidden>Liang ve ark. (2025) · SPARC CatSpine3 · <a href="https://discover.pennsieve.io/datasets/482" target="_blank" rel="noopener noreferrer">Kaynak veri</a> · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a></p>
           <p class="muted">Bu bölüm anatomik etiketleri gösterir. Elmer alan hesabı mevcut parametrik kedi modelini kullanır.</p>
         </aside>
