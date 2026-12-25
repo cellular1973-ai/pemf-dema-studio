@@ -53,6 +53,14 @@ test("reproduces the independent seven-coil Biot–Savart study in the coil plac
   const all = statistics(combine(fields, ones()), regions);
   near(all.mean, 0.51539, 0.01);
   near(all.max, 1.37345, 0.05);
+  // Same geometry on the 3 mm grid, direct Biot–Savart sum over 90 segments per ring.
+  const expected = { head: [0.40965, 0.7048], ear: [0.27774, 0.3356], neck: [0.47058, 0.6748], torso: [0.4403, 0.9323],
+    foreleg: [0.98321, 1.3735], hindleg: [0.67538, 1.1079], tail: [0.71282, 1.1811] };
+  for (const [region, [mean, max]] of Object.entries(expected)) {
+    const found = statistics(combine(fields, ones()), regions, region);
+    near(found.mean, mean, 0.02);
+    near(found.max, max, 0.03);
+  }
 });
 
 test("superposition scales with current, cancels at opposite phase and honours switches", () => {

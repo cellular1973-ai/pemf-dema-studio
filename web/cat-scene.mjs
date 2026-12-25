@@ -7,6 +7,7 @@ const COIL_NAMES = {
 };
 const HOME = { yaw: -0.6, pitch: 0.32, zoom: 1 };
 const SEGMENTS = 24;
+const decimal = new Intl.NumberFormat("tr-TR", { minimumFractionDigits: 3, maximumFractionDigits: 3 });
 const canvas = el("cat-scene");
 const camera = { ...HOME };
 let cabinet, body, grid, buffers, gl, program, drag;
@@ -187,12 +188,16 @@ function recolor() {
     paint(buffer, () => color);
     el("scene-labels").children[k].classList.toggle("off", !coils[k].on);
   });
-  const { mean, max } = statistics(combine(grid.fields, coils), grid.regions, region);
+  const volume = combine(grid.fields, coils);
+  for (const row of el("region-rows").children) {
+    const { mean, max } = statistics(volume, grid.regions, row.dataset.region);
+    row.cells[1].textContent = decimal.format(mean);
+    row.cells[2].textContent = decimal.format(max);
+    row.classList.toggle("selected", row.dataset.region === region);
+    row.querySelector("button").setAttribute("aria-pressed", String(row.dataset.region === region));
+  }
   const active = coils.some(coil => coil.on && coil.current);
   el("scene-max").textContent = active ? `≥ ${number.format(limit)} mT` : "—";
-  el("scene-mean").textContent = `${number.format(mean)} mT`;
-  el("scene-peak").textContent = `${number.format(max)} mT`;
-  el("scene-scope").textContent = el("cat-region").selectedOptions[0].textContent;
 }
 
 function draw() {
@@ -256,6 +261,22 @@ function fillRows() {
     current.value = coils[k].current;
     phase.value = coils[k].phase;
   });
+}
+
+function makeRegionRows() {
+  el("region-rows").replaceChildren(...Array.from(el("cat-region").options, ({ value, textContent }) => {
+    const row = document.createElement("tr"), name = document.createElement("th"), button = document.createElement("button");
+    row.dataset.region = value;
+    name.scope = "row";
+    Object.assign(button, { type: "button", textContent });
+    button.addEventListener("click", () => {
+      el("cat-region").value = value;
+      renderCat();
+    });
+    name.append(button);
+    row.append(name, document.createElement("td"), document.createElement("td"));
+    return row;
+  }));
 }
 
 function makeRows() {
@@ -336,6 +357,7 @@ function load(saved) {
 }
 
 makeRows();
+makeRegionRows();
 window.catScene = { render, load, state: () => coils.map(coil => ({ ...coil })) };
 api("/api/cabinet").then(data => {
   cabinet = data;

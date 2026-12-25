@@ -129,9 +129,16 @@ kbd { color: #b4c3cc; font: .75rem "Cascadia Mono", monospace; white-space: nowr
 .scene-legend { position: absolute; left: 14px; bottom: 11px; display: flex; align-items: center; gap: 7px; font-size: .78rem; pointer-events: none; }
 .scene-legend i { width: 110px; height: 9px; border-radius: 3px; background: linear-gradient(90deg, #131830, #383b6e, #227489, #3daf9b, #f6db74); }
 #scene-status { position: absolute; top: 45%; left: 16px; right: 16px; margin: 0; text-align: center; }
-.scene-summary { display: flex; flex-wrap: wrap; gap: 6px 32px; margin: 0; padding: 11px 16px 4px; }
-.scene-summary dt { color: var(--muted); font-size: .8rem; }
-.scene-summary dd { margin: 0; font-weight: 650; }
+.scene-summary { width: calc(100% - 32px); margin: 11px 16px 4px; border-collapse: collapse; font-size: .88rem; }
+.scene-summary caption { padding-bottom: 6px; text-align: left; color: var(--muted); font-size: .8rem; }
+.scene-summary th, .scene-summary td { padding: 4px 8px; border-bottom: 1px solid var(--line); text-align: left; font-weight: 400; }
+.scene-summary thead th { color: var(--muted); font-size: .8rem; }
+.scene-summary td, .scene-summary thead th:nth-child(n+2) { width: 30%; text-align: right; font-variant-numeric: tabular-nums; }
+.scene-summary tbody tr:first-child { font-weight: 650; }
+.scene-summary tr.selected { background: #253a3d; }
+.scene-summary button { width: 100%; padding: 2px 0; border: 0; text-align: left; color: var(--ink); background: none; font-weight: inherit; }
+.scene-summary tr:first-child button { font-weight: 650; }
+.scene-summary tr.selected button, .scene-summary button:hover { color: var(--accent); }
 #cat-coils table { width: 100%; border-collapse: collapse; }
 #cat-coils th { text-align: left; color: var(--muted); font-size: .78rem; font-weight: 500; }
 #cat-coils td { padding: 2px 4px 2px 0; }

@@ -14,7 +14,7 @@ PEMF / DEMA Studio yerel model ve simülasyon çalışma alanıdır. Ana ekran k
 
 ## 3B kafes ve yedi bobin
 
-**Model çalışma alanı → 3B** görünümünde kedi, kafes ve yedi bobin birlikte döndürülür. Her bobinin tepe akımı, fazı ve açık/kapalı durumu değiştirildiğinde kedi yüzeyindeki |B| haritası, ortalama ve en yüksek değer hemen yenilenir. Ayarlar kedi proje dosyasına kaydedilir.
+**Model çalışma alanı → 3B** görünümünde kedi, kafes ve yedi bobin birlikte döndürülür. Her bobinin tepe akımı, fazı ve açık/kapalı durumu değiştirildiğinde kedi yüzeyindeki |B| haritası ve bölge tablosu hemen yenilenir. Tablo tüm vücut ve yedi vücut bölgesi için ortalama ve en yüksek |B| değerini mT olarak verir. Bir bölgeye tıklamak onu sahnede vurgular. Ayarlar kedi proje dosyasına kaydedilir.
 
 - Bobinler 200 sarımlı, 120 mm yarıçaplı ince halkadır. Konum, eksen ve akım yönleri [model/cabinet.json](model/cabinet.json) dosyasındadır.
 - Alan, havada kapalı biçimli halka çözümünün süperpozisyonudur. Tüm bobinlerin aynı frekansta sinüs akımı taşıdığı kabul edilir. |B|, karmaşık bileşenlerin Öklid normudur.

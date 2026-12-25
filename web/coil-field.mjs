@@ -90,7 +90,7 @@ function inside(kind, parameters, point) {
 }
 
 // Regular grid inside the parametric cat, each point assigned to a single body region.
-export function bodyGrid(model, step = 6) {
+export function bodyGrid(model, step = 4) {
   const points = [], regions = [];
   for (let x = -157; x <= 235; x += step) for (let y = -267; y <= -48; y += step) for (let z = -117; z <= 117; z += step) {
     const hits = new Set(model.parts.filter(([, kind, parameters]) => inside(kind, parameters, [x, y, z])).map(part => part[3]));

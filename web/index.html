@@ -110,11 +110,11 @@
             <p id="scene-status" role="status"></p>
           </div>
         </div>
-        <dl id="scene-summary" class="scene-summary">
-          <div><dt>Bölge</dt><dd id="scene-scope">Tüm vücut</dd></div>
-          <div><dt>Ortalama |B|</dt><dd id="scene-mean">—</dd></div>
-          <div><dt>En yüksek |B|</dt><dd id="scene-peak">—</dd></div>
-        </dl>
+        <table id="scene-summary" class="scene-summary">
+          <caption>Vücut bölgelerinde |B| (mT) · Sahnede vurgulamak için bölgeye tıklayın</caption>
+          <thead><tr><th scope="col">Bölge</th><th scope="col">Ortalama</th><th scope="col">En yüksek</th></tr></thead>
+          <tbody id="region-rows"></tbody>
+        </table>
         <div class="caption"><span id="cat-caption">Model koordinatları · mm</span></div>
       </section>
       <aside class="panel setup" aria-labelledby="cat-setup-title">
