@@ -177,6 +177,8 @@ class Handler(BaseHTTPRequestHandler):
         "/cat-scene.mjs": (ROOT / "web/cat-scene.mjs", "text/javascript; charset=utf-8"),
         "/coil-field.mjs": (ROOT / "web/coil-field.mjs", "text/javascript; charset=utf-8"),
         "/examples.mjs": (ROOT / "web/examples.mjs", "text/javascript; charset=utf-8"),
+        "/cat-figure.mjs": (ROOT / "web/cat-figure.mjs", "text/javascript; charset=utf-8"),
+        "/cat-play.mjs": (ROOT / "web/cat-play.mjs", "text/javascript; charset=utf-8"),
         "/nifti.mjs": (ROOT / "web/nifti.mjs", "text/javascript; charset=utf-8"),
         "/voxel-worker.mjs": (ROOT / "web/voxel-worker.mjs", "text/javascript; charset=utf-8"),
         "/model/CatSpine3_predicted.nii.gz": (MODEL / "sparc/CatSpine3_predicted.nii.gz", "application/gzip"),

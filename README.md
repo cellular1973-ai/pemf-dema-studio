@@ -24,6 +24,10 @@ PEMF / DEMA Studio yerel model ve simülasyon çalışma alanıdır. Ana ekran k
 
 `node --test tests/coil-field.test.mjs` halka çözümünü doğrudan Biot–Savart integraliyle, yedi bobinli alanı da önceki bağımsız hesapla karşılaştırır.
 
+## Kedi oyunu
+
+Üst menüdeki **Kedi oyunu** kedi sahipleri için kısa bir oyundur. Kedinin adı, frekans ve süre seçilir; seans boyunca kedi okşanarak kalp toplanır ve sonunda mutlu kedi görünür. Oyunda 1 saniye 1 dakikadır. Animasyon ana ekrandaki kedi görüntüsünden üretilir. Hesap sonucu içermez ve tedavi etkisi göstermez; mutluluk seçilen frekansa veya süreye bağlı değildir.
+
 ## Voksel anatomi
 
 **Model çalışma alanı → Voksel anatomi** ile SPARC CatSpine3 bel–sakrum örneği açılır. Altı doku etiketi aksiyel, koronal ve sagital kesitlerde milimetre ölçeğiyle incelenebilir. [Veri kaynağı, lisans ve etiketler](model/sparc/README.md)

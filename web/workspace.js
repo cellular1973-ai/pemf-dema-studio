@@ -36,7 +36,7 @@ async function api(url, options) {
 }
 
 function notice(text, error = false) {
-  const message = el(currentPage === "home" ? "home-notice" : activeWorkspace === "coil" ? "notice" :
+  const message = el(currentPage === "home" ? "home-notice" : currentPage === "play" ? "play-notice" : activeWorkspace === "coil" ? "notice" :
     currentPage === "results" ? "cat-results-notice" : "cat-notice");
   message.textContent = text;
   message.classList.toggle("error", error);
@@ -45,14 +45,16 @@ function notice(text, error = false) {
 function setPage(page) {
   const changed = page !== currentPage;
   currentPage = page;
-  const home = page === "home";
+  const home = page === "home", play = page === "play";
   const cat = activeWorkspace === "cat";
   el("home-page").hidden = !home;
-  el("work-page").hidden = home || cat;
+  el("play-page").hidden = !play;
+  window.catPlay?.show(play);
+  el("work-page").hidden = home || play || cat;
   el("cat-page").hidden = !cat || page !== "work";
   el("cat-results-page").hidden = !cat || page !== "results";
   el("menu-export").disabled = cat ? el("cat-field-result").hidden : !result;
-  for (const name of ["home", "work", "results"]) {
+  for (const name of ["home", "work", "results", "play"]) {
     const button = el(`nav-${name}`);
     if (name === page) button.setAttribute("aria-current", "page");
     else button.removeAttribute("aria-current");
@@ -60,7 +62,7 @@ function setPage(page) {
   if (changed) window.scrollTo(0, 0);
   if (page === "results" && cat) el("cat-results-project").textContent = projectName;
   if (page === "work" && cat) renderCat();
-  if (!home && !cat) draw();
+  if (!home && !play && !cat) draw();
 }
 
 function openResults() {
@@ -809,6 +811,7 @@ el("cancel-save").addEventListener("click", () => el("save-dialog").close());
 for (const id of ["nav-home", "brand-home"]) el(id).addEventListener("click", () => setPage("home"));
 el("nav-work").addEventListener("click", () => setPage("work"));
 el("nav-results").addEventListener("click", openResults);
+el("nav-play").addEventListener("click", () => setPage("play"));
 for (const id of ["hero-new", "menu-new"]) el(id).addEventListener("click", () => {
   closeMenu();
   setPage("home");
