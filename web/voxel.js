@@ -199,7 +199,7 @@
       worker = null;
     }
     try {
-      const task = new Worker("/voxel-worker.mjs", { type: "module" });
+      const task = new Worker("voxel-worker.mjs", { type: "module" });
       worker = task;
       task.onmessage = ({ data }) => {
         if (worker !== task) return;

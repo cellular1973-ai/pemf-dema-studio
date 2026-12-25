@@ -8,7 +8,7 @@ self.onmessage = async ({ data }) => {
       if (mode === "ct" && file.name.toLowerCase().endsWith(".nrrd")) {
         study = await readNrrdCT(file);
       } else {
-        const response = file ? null : await fetch("/model/CatSpine3_predicted.nii.gz");
+        const response = file ? null : await fetch("model/CatSpine3_predicted.nii.gz");
         if (response && !response.ok) throw Error("SPARC örneği yüklenemedi.");
         const raw = file ? file.stream() : response.body;
         const stream = !file || file.name.toLowerCase().endsWith(".gz") ? raw.pipeThrough(new DecompressionStream("gzip")) : raw;

@@ -28,7 +28,11 @@ for (const depth of depths) {
   el("profile").add(new Option(`E · ${number.format(depth)} mm derinlik`, depth));
 }
 
+// True in the published copy, which has no Elmer solver behind it.
+let webVersion = false;
+
 async function api(url, options) {
+  if (webVersion && options) throw Error("Elmer hesabı yalnızca bilgisayara kurulan sürümde çalışır.");
   const response = await fetch(url, options);
   const data = await response.json();
   if (!response.ok) throw Error(data.error || "İşlem tamamlanamadı.");
@@ -914,7 +918,7 @@ el("setup-form").addEventListener("submit", async (event) => {
   setBusy(true);
   notice("Elmer hazırlanıyor.");
   try {
-    const { id } = await api("/api/runs", {
+    const { id } = await api("api/runs", {
       method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(request),
     });
     running.id = id;
@@ -928,7 +932,7 @@ el("setup-form").addEventListener("submit", async (event) => {
 });
 
 async function poll(id) {
-  const base = `/api/runs/${id}`;
+  const base = `api/runs/${id}`;
   el("download-log").href = base + "/log";
   for (;;) {
     const job = await api(base);
@@ -963,18 +967,21 @@ async function initialize() {
     recent = [];
   }
   listRecent();
-  api("/api/status").then(({ solver }) => {
-    el("solver").textContent = solver ? "Elmer FEM hazır" : "ElmerSolver bulunamadı";
+  api("api/status").then(({ solver, web }) => {
+    webVersion = Boolean(web);
+    document.body.classList.toggle("web", webVersion);
+    updateFit();
+    el("solver").textContent = webVersion ? "Web sürümü" : solver ? "Elmer FEM hazır" : "ElmerSolver bulunamadı";
     el("solver").classList.toggle("ready", solver);
   }).catch(() => { el("solver").textContent = "Yerel çözücü kontrol edilemedi"; });
-  api("/api/cat-model").then((model) => {
+  api("api/cat-model").then((model) => {
     catModel = model;
     renderCat();
     updateFit();
     el("save").disabled = false;
     el("create").disabled = false;
   }).catch(error => notice(error.message, true));
-  Promise.all([api("/api/reference"), api("/api/geometry")]).then(([example, model]) => {
+  Promise.all([api("api/reference"), api("api/geometry")]).then(([example, model]) => {
     reference = example;
     geometry = model;
     if (activeWorkspace !== "coil") setResult(reference);

@@ -8,7 +8,23 @@ from pathlib import Path
 from unittest.mock import patch
 
 import app
+from scripts.build_web import build
 from results import field_section, line_profiles
+
+
+class WebVersionTests(unittest.TestCase):
+    def test_published_copy_is_complete_and_uses_relative_addresses(self):
+        with tempfile.TemporaryDirectory() as directory:
+            build(directory)
+            site = Path(directory)
+            self.assertEqual(json.loads((site / "api/status").read_text("utf-8")), {"solver": False, "web": True})
+            page = (site / "index.html").read_text("utf-8")
+            for address in re.findall(r'(?:src|href)="([^"]+)"', page):
+                if not address.startswith(("https://", "#")):
+                    self.assertTrue((site / address).is_file(), address)
+            for script in [*site.glob("*.js"), *site.glob("*.mjs")]:
+                text = script.read_text("utf-8")
+                self.assertNotRegex(text, r"""["'`]/(api|model)/|from "/""", script.name)
 
 
 class TorusInputTests(unittest.TestCase):

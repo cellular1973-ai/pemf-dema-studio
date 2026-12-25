@@ -1,5 +1,5 @@
 // "Kedi oyunu": a short game for cat owners. One second of play stands for one minute; nothing here is a simulation result.
-import { catFigure, PICTURE } from "/cat-figure.mjs";
+import { catFigure, PICTURE } from "./cat-figure.mjs";
 
 const STAGE = { width: 1120, height: 760, catTop: 48 };
 const PETS_PER_HEART = 5;
@@ -221,7 +221,7 @@ function show(visible) {
       el("play-still").hidden = Boolean(figure);
       cat.hidden = !figure;
     };
-    picture.src = "/cat-hero.webp";
+    picture.src = "cat-hero.webp";
   }
   sound?.context.resume();
   resize();

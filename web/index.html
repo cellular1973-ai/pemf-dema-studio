@@ -3,16 +3,18 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; object-src 'none'">
+  <meta name="description" content="Kedi için PEMF bobinlerinin manyetik alanını 3B sahnede inceleyin.">
   <title>PEMF / DEMA Studio</title>
-  <link rel="stylesheet" href="/style.css">
-  <script src="/waveforms.js" defer></script>
-  <script src="/cat-model.js" defer></script>
-  <script src="/workspace.js" defer></script>
-  <script src="/cat-photo.js" defer></script>
-  <script src="/cat-scene.mjs" type="module"></script>
-  <script src="/examples.mjs" type="module"></script>
-  <script src="/cat-play.mjs" type="module"></script>
-  <script src="/voxel.js" defer></script>
+  <link rel="stylesheet" href="style.css">
+  <script src="waveforms.js" defer></script>
+  <script src="cat-model.js" defer></script>
+  <script src="workspace.js" defer></script>
+  <script src="cat-photo.js" defer></script>
+  <script src="cat-scene.mjs" type="module"></script>
+  <script src="examples.mjs" type="module"></script>
+  <script src="cat-play.mjs" type="module"></script>
+  <script src="voxel.js" defer></script>
 </head>
 <body>
   <header class="topbar">
@@ -47,13 +49,13 @@
         <h1 id="hero-title">Kedi modelleri</h1>
         <p>Yetişkin kedi modelini inceleyin, kafes içindeki yerleşimi seçin ve model projenizi kaydedin.</p>
         <div class="hero-actions">
-          <button type="button" id="home-photo" class="primary">Kedimin fotoğrafıyla başla</button>
+          <button type="button" id="home-photo" class="primary local-only">Kedimin fotoğrafıyla başla</button>
           <button type="button" id="hero-new" class="quiet">Şablondan başla</button>
           <button type="button" id="hero-open" class="quiet">Proje dosyası aç…</button>
         </div>
       </div>
       <figure class="hero-model">
-        <img src="/cat-hero.webp" width="1120" height="701" alt="Ön patilerini uzatmış tekir kedi" fetchpriority="high">
+        <img src="cat-hero.webp" width="1120" height="701" alt="Ön patilerini uzatmış tekir kedi" fetchpriority="high">
         <figcaption>Yetişkin kedi · Sfenks pozisyonu</figcaption>
       </figure>
     </section>
@@ -92,7 +94,7 @@
         <div id="play-stage" class="play-stage">
           <canvas id="play-back" aria-hidden="true"></canvas>
           <canvas id="play-cat" role="img" aria-label="Bobinin üzerinde yatan tekir kedi" hidden></canvas>
-          <img id="play-still" src="/cat-hero.webp" alt="Bobinin üzerinde yatan tekir kedi" loading="lazy">
+          <img id="play-still" src="cat-hero.webp" alt="Bobinin üzerinde yatan tekir kedi" loading="lazy">
           <canvas id="play-front" aria-hidden="true"></canvas>
         </div>
         <div class="play-message" role="status"><strong id="play-title"></strong><span id="play-text"></span></div>
@@ -331,7 +333,8 @@
             <p id="cat-drive-message" class="field-help" role="status"></p>
           </fieldset>
           <p class="photo-note muted">Harita, hava ortamında hesaplanan manyetik akı yoğunluğunu gösterir. Klinik uygunluk, kedinin muayenesi ve veteriner hekimin değerlendirmesiyle belirlenir.</p>
-          <button class="primary" id="solve-cat-field" type="submit" disabled>Elmer ile B alanını hesapla</button>
+          <button class="primary local-only" id="solve-cat-field" type="submit" disabled>Elmer ile B alanını hesapla</button>
+          <p class="muted web-only">Elmer hesabı yalnızca bilgisayara kurulan sürümde çalışır. <a href="https://github.com/cellular1973-ai/pemf-dema-studio">Kurulum</a></p>
           <p id="cat-field-status" class="photo-note" role="status"></p>
           <a id="cat-field-log" hidden>Elmer günlüğü</a>
         </form>
@@ -473,7 +476,8 @@
           </fieldset>
           <dl class="setup-details"><div><dt>Model</dt><dd>Sabit CW‑FT‑50 ağı</dd></div><div><dt>Ortam iletkenliği</dt><dd>20.000 S/m (ölçekli)</dd></div><div><dt>Kesit</dt><dd>y = 0 mm</dd></div></dl>
           <button class="primary" id="compare-pulse" type="button" hidden>Darbeyi sinüsle karşılaştır</button>
-          <button class="primary" id="solve" type="submit" formnovalidate>▶ Elmer ile çöz</button>
+          <button class="primary local-only" id="solve" type="submit" formnovalidate>▶ Elmer ile çöz</button>
+          <p class="muted web-only">Elmer hesabı yalnızca bilgisayara kurulan sürümde çalışır. <a href="https://github.com/cellular1973-ai/pemf-dema-studio">Kurulum</a></p>
           <button class="text-button sample" id="load-example" type="button">100 Hz örneğini yükle</button>
         </form>
       </aside>

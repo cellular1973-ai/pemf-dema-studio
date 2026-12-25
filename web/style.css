@@ -254,6 +254,8 @@ dialog::backdrop { background: #0009; }
 dialog label { margin-top: 12px; }
 .dialog-actions { display: flex; gap: 8px; justify-content: end; margin-top: 14px; }
 .dialog-actions .primary { width: auto; }
+.web-only, .web .local-only { display: none; }
+.web .web-only { display: block; }
 .play-layout { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 16px; align-items: start; }
 .play-panel { overflow: hidden; }
 .play-stage { position: relative; aspect-ratio: 1120 / 760; background: radial-gradient(ellipse at 55% 55%, #24505a, #17232d 58%, #131b23 85%); touch-action: pan-y; user-select: none; transition: background-color .6s; }

@@ -24,6 +24,12 @@ PEMF / DEMA Studio yerel model ve simülasyon çalışma alanıdır. Ana ekran k
 
 `node --test tests/coil-field.test.mjs` halka çözümünü doğrudan Biot–Savart integraliyle, yedi bobinli alanı da önceki bağımsız hesapla karşılaştırır.
 
+## Web sürümü
+
+**https://cellular1973-ai.github.io/pemf-dema-studio/** adresinde kurulum gerekmeden açılır. 3B sahne, bölge tablosu, senaryo karşılaştırması, hazır örnekler, voksel anatomi ve kedi oyunu tarayıcıda çalışır. Açılan dosyalar tarayıcıdan dışarı gönderilmez. Yeni Elmer hesabı yalnızca bilgisayara kurulan sürümde yapılır.
+
+`main` dalına gönderilen her değişiklik `.github/workflows/pages.yml` ile yayınlanır. Aynı dosyalar yerelde `python scripts/build_web.py <hedef klasör>` ile oluşturulur.
+
 ## Kedi oyunu
 
 Üst menüdeki **Kedi oyunu** kedi sahipleri için kısa bir oyundur. Kedinin adı, frekans ve süre seçilir; seans boyunca kedi okşanarak kalp toplanır ve sonunda mutlu kedi görünür. Oyunda 1 saniye 1 dakikadır. Animasyon ana ekrandaki kedi görüntüsünden üretilir. Hesap sonucu içermez ve tedavi etkisi göstermez; mutluluk seçilen frekansa veya süreye bağlı değildir.

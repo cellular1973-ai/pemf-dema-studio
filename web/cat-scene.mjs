@@ -1,5 +1,5 @@
 // Rotatable cat, cabinet and seven-coil scene. Uses el, api, number, heatColor, catModel and catView from workspace.js.
-import { bodyGrid, cabinetToCat, combine, statistics, torusFields, torusRings, unitFields } from "/coil-field.mjs";
+import { bodyGrid, cabinetToCat, combine, statistics, torusFields, torusRings, unitFields } from "./coil-field.mjs";
 
 const COIL_NAMES = {
   coils: ["Alt, baş", "Alt, kuyruk", "Üst, kuyruk", "Üst, baş", "Yan", "Kuyruk ucu", "Baş ucu"],
@@ -486,7 +486,7 @@ makeRows();
 makeRegionRows();
 pin(null);
 window.catScene = { render, load, state: () => copy(live()), compared: () => pinned && copy(pinned) };
-api("/api/cabinet").then(data => {
+api("api/cabinet").then(data => {
   cabinet = data;
   render();
 }).catch(error => { el("scene-status").textContent = error.message; });

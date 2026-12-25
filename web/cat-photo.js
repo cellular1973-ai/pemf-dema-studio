@@ -208,7 +208,9 @@ function updateFit() {
   if (activeWorkspace === "cat") el("menu-export").disabled = !matches;
   el("cat-results-status").textContent = catFieldBusy ? "Elmer hesabı sürüyor. Harita hazır olduğunda burada görünür." :
     catRunProblem || (catField ? "Geçerli ölçüleri ve sürüş ayarlarını kontrol edin. Bobin veya ölçüler değiştiyse alanı yeniden hesaplayın." :
-      "Alan haritasını görmek için model çalışma alanında bir Elmer hesabı başlatın.");
+      webVersion ? "Elmer haritası yalnızca bilgisayara kurulan sürümde hesaplanır. Yedi bobinin alanı, model çalışma alanındaki 3B sahnede ve bölge tablosundadır." :
+        "Alan haritasını görmek için model çalışma alanında bir Elmer hesabı başlatın.");
+  el("cat-results-go").textContent = webVersion ? "3B sahneye git" : "Hesaplamaya git";
   if (matches) updateCatResultSummary();
 }
 
@@ -427,6 +429,7 @@ el("cat-coil").addEventListener("change", updateFit);
 el("cat-field-view").addEventListener("change", drawCatField);
 el("cat-results-go").addEventListener("click", () => {
   setPage("work");
+  if (webVersion) return;
   const solve = el("solve-cat-field");
   const target = solve.disabled ? el("cat-photo") : solve;
   target.scrollIntoView({ block: "center" });
@@ -598,10 +601,10 @@ el("cat-field-form").addEventListener("submit", async (event) => {
   const status = el("cat-field-status");
   status.textContent = "Elmer hesabı hazırlanıyor…";
   try {
-    const { id } = await api("/api/cat-runs", {
+    const { id } = await api("api/cat-runs", {
       method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(fit),
     });
-    const endpoint = `/api/runs/${id}`;
+    const endpoint = `api/runs/${id}`;
     for (;;) {
       const job = await api(endpoint);
       if (generation === photoSelection) status.textContent = job.message;
