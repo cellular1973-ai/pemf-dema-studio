@@ -11,11 +11,13 @@ SHA-256 `903825680a3a88ad096bf4286e49f13d6bbdc3f29f7d983131e4abd3d5362678`
 | Label | Tissue |
 |---|---|
 | 0 | Background |
-| 1 | Gray matter |
-| 2 | White matter |
-| 3 | Cerebrospinal fluid |
-| 4 | Epidural fat |
-| 5 | Dorsal roots |
-| 6 | Ventral roots |
+| 1 | Ventral roots |
+| 2 | Epidural fat |
+| 3 | White matter |
+| 4 | Dorsal roots |
+| 5 | Gray matter |
+| 6 | Cerebrospinal fluid |
+
+These values differ from the numbers in the names of the manual mask files (for example `graymatter_1`). They were determined by comparing this volume voxel by voxel with the CatSpine3 masks in `Manual-GroundTruth`. For each tissue, 90–96% of the manual mask voxels carry the label listed here.
 
 [SpIC3D publication and segmentation methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC12570344/)

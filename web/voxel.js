@@ -17,8 +17,9 @@
   const anatomicalNames = ["Aksiyel", "Koronal", "Sagital"];
   const indexNames = ["I–J", "I–K", "J–K"];
   const directions = [["L", "R", "A", "P"], ["L", "R", "S", "I"], ["P", "A", "S", "I"]];
-  const colors = [[236, 140, 179], [233, 240, 244], [87, 163, 245], [247, 200, 100], [100, 216, 148], [251, 116, 103]];
-  const tissueNames = ["Gri madde", "Beyaz madde", "Beyin-omurilik sıvısı", "Epidural yağ", "Arka sinir kökleri", "Ön sinir kökleri"];
+  const colors = [[251, 116, 103], [247, 200, 100], [233, 240, 244], [100, 216, 148], [236, 140, 179], [87, 163, 245]];
+  // The predicted volume numbers tissues differently from the manual mask files (model/sparc/README.md).
+  const tissueNames = ["Ön sinir kökleri", "Epidural yağ", "Beyaz madde", "Arka sinir kökleri", "Gri madde", "Beyin-omurilik sıvısı"];
   const distance = new Intl.NumberFormat("tr-TR", { maximumFractionDigits: 4 });
   const count = new Intl.NumberFormat("tr-TR");
   let worker;

@@ -496,15 +496,20 @@ function drawCatField() {
   const [xmin, xmax, ymin, ymax] = slice.extent;
   const lw = grid.settings.length / 300;
   const lh = (upper ? grid.settings.width : grid.settings.height) / 144;
-  const scale = Math.min((width - 100) / ((xmax - xmin) * lw), (height - 36) / ((ymax - ymin) * lh));
+  const max = Math.max(...grid.values, ...(grid.top?.values ?? []));
+  const peak = max * signal.peak * grid.turns;
+  const peakLabel = `${number.format(peak)} µT`;
+  context.font = "12px system-ui";
+  // Reserve room for the colour bar and its widest label.
+  const legend = 28 + Math.ceil(context.measureText(peakLabel).width);
+  const scale = Math.min((width - legend - 24) / ((xmax - xmin) * lw), (height - 36) / ((ymax - ymin) * lh));
   const w = (xmax - xmin) * lw * scale, h = (ymax - ymin) * lh * scale;
-  const left = (width - w - 46) / 2, top = (height - h) / 2;
+  const left = (width - w - legend) / 2, top = (height - h) / 2;
   const raster = document.createElement("canvas");
   raster.width = grid.width;
   raster.height = grid.height;
   const rasterContext = raster.getContext("2d");
   const pixels = rasterContext.createImageData(grid.width, grid.height);
-  const max = Math.max(...grid.values, ...(grid.top?.values ?? []));
   slice.values.forEach((value, i) => pixels.data.set([...heatColor(value / max * phaseFraction), 255], i * 4));
   rasterContext.putImageData(pixels, 0, 0);
   context.save();
@@ -527,9 +532,7 @@ function drawCatField() {
   context.fillStyle = bar;
   context.fillRect(left + w + 14, top, 10, h);
   context.fillStyle = "#cbdbe4";
-  context.font = "12px system-ui";
-  const peak = max * signal.peak * grid.turns;
-  context.fillText(`${number.format(peak)} µT`, left + w + 28, top + 12);
+  context.fillText(peakLabel, left + w + 28, top + 12);
   context.fillText("0", left + w + 28, top + h);
   fieldCanvas.setAttribute("aria-label", `${upper ? "Üst" : "Yan"} izdüşümde Elmer manyetik alan haritası`);
   const bridgeVoltage = signal.voltageAt ? ` · Köprü ${number.format(signal.voltageAt(phase))} V` : "";
