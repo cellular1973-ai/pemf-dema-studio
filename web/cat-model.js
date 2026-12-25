@@ -14,8 +14,12 @@ function validCoils(coils) {
     Number.isFinite(coil.phase) && Math.abs(coil.phase) <= 360);
 }
 
+function validLower(lower) {
+  return lower === undefined || lower === "ring" || lower === "spft";
+}
+
 function validComparison(compare) {
-  return Boolean(compare) && typeof compare.placement === "string" && Object.hasOwn(CAT_PLACEMENTS, compare.placement) &&
+  return Boolean(compare) && validLower(compare.lower) && typeof compare.placement === "string" && Object.hasOwn(CAT_PLACEMENTS, compare.placement) &&
     validCoils(compare.coils);
 }
 

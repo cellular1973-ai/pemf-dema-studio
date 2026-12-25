@@ -4,7 +4,7 @@ PEMF / DEMA Studio yerel model ve simülasyon çalışma alanıdır. Ana ekran k
 
 ## Windows'ta açma
 
-[Baslat.cmd](Baslat.cmd) dosyasına çift tıklayın. Ana ekranda sfenks pozisyonundaki yetişkin kedi için iki kafes yerleşiminden birini seçin. Daha önce kaydedilmiş bir dosyayı **Dosya → Proje aç** ile açabilir veya pencereye bırakabilirsiniz. Ana ekrandaki **Hazır örnekler** beş PODO VET bobin ayarını ve CW‑FT‑50 için arşivlenmiş Elmer çözümünü tek tıklamayla açar. Son kullanılan kedi projeleri bu tarayıcıda saklanır. Uygulamanın çalışması için komut penceresini açık bırakın.
+[Baslat.cmd](Baslat.cmd) dosyasına çift tıklayın. Ana ekranda sfenks pozisyonundaki yetişkin kedi için iki kafes yerleşiminden birini seçin. Daha önce kaydedilmiş bir dosyayı **Dosya → Proje aç** ile açabilir veya pencereye bırakabilirsiniz. Ana ekrandaki **Hazır örnekler** beş PODO VET bobin ayarını, SP‑FT‑180 karşılaştırmasını ve CW‑FT‑50 için arşivlenmiş Elmer çözümünü tek tıklamayla açar. Son kullanılan kedi projeleri bu tarayıcıda saklanır. Uygulamanın çalışması için komut penceresini açık bırakın.
 
 ## Kedi modeli
 
@@ -18,6 +18,7 @@ PEMF / DEMA Studio yerel model ve simülasyon çalışma alanıdır. Ana ekran k
 
 - **Bu ayarı A olarak sabitle** düğmesi güncel yerleşimi ve bobin ayarlarını saklar. Sonraki değişiklikler B olur. İki senaryo ortak kamera ve ortak renk ölçeğiyle yan yana çizilir, tabloda bölge ortalamalarının yüzde farkı görünür. Sabitlenen senaryo da proje dosyasına yazılır.
 - Bobinler 200 sarımlı, 120 mm yarıçaplı ince halkadır. Konum, eksen ve akım yönleri [model/cabinet.json](model/cabinet.json) dosyasındadır.
+- **1 ve 2 numaralı bobinler** listesinden, Konum 2’de kedinin altındaki iki halka yerine SP‑FT‑180 torusu seçilebilir. Torus 37 poloidal ve 15 toroidal turlu tek teldir, üst yüzü kedinin 3 mm altındadır. Alanı, tel yolu üzerinde sonlu parça Biot–Savart toplamıdır.
 - Alan, havada kapalı biçimli halka çözümünün süperpozisyonudur. Tüm bobinlerin aynı frekansta sinüs akımı taşıdığı kabul edilir. |B|, karmaşık bileşenlerin Öklid normudur.
 - Alüminyum kafesin ve dokunun etkisi dahil değildir. Kedi, fotoğraf ölçülerinden bağımsız olarak standart boyuttadır. Sargıya birkaç milimetre yakın noktalardaki değerler yaklaşıktır.
 

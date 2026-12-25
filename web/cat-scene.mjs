@@ -1,5 +1,5 @@
 // Rotatable cat, cabinet and seven-coil scene. Uses el, api, number, heatColor, catModel and catView from workspace.js.
-import { bodyGrid, cabinetToCat, combine, statistics, unitFields } from "/coil-field.mjs";
+import { bodyGrid, cabinetToCat, combine, statistics, torusFields, torusRings, unitFields } from "/coil-field.mjs";
 
 const COIL_NAMES = {
   coils: ["Alt, baş", "Alt, kuyruk", "Üst, kuyruk", "Üst, baş", "Yan", "Kuyruk ucu", "Baş ucu"],
@@ -73,6 +73,10 @@ function coilSurface({ center, axis }, placement) {
       return cabinetToCat(placement, point);
     });
   }), true);
+}
+
+function torusSurface({ center }) {
+  return tube(torusRings(cabinet.torus, center).map(ring => ring.map(point => cabinetToCat("coils", point))), true);
 }
 
 function beamLines(placement) {
@@ -156,22 +160,31 @@ function bodySurface() {
   grid = bodyGrid(catModel);
 }
 
-function placementFields(placement) {
-  fieldCache[placement] ??= {
-    surface: unitFields(cabinet, placement, body.points), volume: unitFields(cabinet, placement, grid.points),
-  };
-  return fieldCache[placement];
+// The tori fit under the belly only in the "coils" placement; elsewhere the floor coils stay circular.
+const hasTorus = ({ placement, lower }) => placement === "coils" && lower === "spft";
+const live = () => ({ placement: el("cat-placement").value, lower: el("coil-lower").value, coils });
+
+function scenarioFields(scenario) {
+  const { placement } = scenario, torus = hasTorus(scenario), key = torus ? "torus" : placement;
+  if (!fieldCache[key]) {
+    const make = points => torus ? torusFields(cabinet, points) : unitFields(cabinet, placement, points);
+    fieldCache[key] = { surface: make(body.points), volume: make(grid.points) };
+  }
+  if (!torus) return fieldCache[key];
+  const rings = scenarioFields({ placement });
+  return Object.fromEntries(["surface", "volume"].map(name => [name, [...fieldCache.torus[name], ...rings[name].slice(2)]]));
 }
 
 // Slot 0 is the current scenario, slot 1 the pinned one. Each owns its buffers and coil labels.
-function place(slot, placement) {
-  if (scenes[slot]?.placement === placement) return scenes[slot];
+function place(slot, scenario) {
+  const { placement } = scenario, torus = hasTorus(scenario);
+  if (scenes[slot]?.placement === placement && scenes[slot].torus === torus) return scenes[slot];
   remove(slot);
   const lines = beamLines(placement);
   const buffers = {
     cat: upload(body.points, body.normals, body.indices),
-    coils: cabinet.coils.map(coil => {
-      const { points, normals, indices } = coilSurface(coil, placement);
+    coils: cabinet.coils.map((coil, k) => {
+      const { points, normals, indices } = torus && k < 2 ? torusSurface(coil) : coilSurface(coil, placement);
       return upload(points, normals, indices);
     }),
     frame: upload(lines, lines.map(() => [0, 0, 0])),
@@ -185,7 +198,7 @@ function place(slot, placement) {
     return label;
   });
   el("scene-labels").append(...labels);
-  scenes[slot] = { placement, buffers, centers, middle, labels };
+  scenes[slot] = { placement, torus, buffers, centers, middle, labels };
   return scenes[slot];
 }
 
@@ -203,23 +216,24 @@ function colorLimit(volume) {
   return sorted[Math.floor(0.9 * (sorted.length - 1))];
 }
 
-function scenarioTitle({ placement, coils: list }) {
+function scenarioTitle(scenario) {
+  const { placement, coils: list } = scenario;
   const active = list.filter(coil => coil.on && coil.current);
   const currents = active.map(coil => coil.current);
   const [low, high] = [Math.min(...currents), Math.max(...currents)];
   const range = low === high ? number.format(low) : `${number.format(low)}–${number.format(high)}`;
-  return `Konum ${placement === "frame" ? 1 : 2} · ${active.length ? `${active.length} bobin, ${range} A` : "bobinler kapalı"}`;
+  return `Konum ${placement === "frame" ? 1 : 2} · ${hasTorus(scenario) ? "SP-FT-180 · " : ""}${active.length ? `${active.length} bobin, ${range} A` : "bobinler kapalı"}`;
 }
 
 function recolor() {
   const region = el("cat-region").value;
-  const shown = [{ placement: el("cat-placement").value, coils }, pinned].filter(Boolean);
-  const surfaces = shown.map(item => combine(placementFields(item.placement).surface, item.coils));
-  const volumes = shown.map(item => combine(placementFields(item.placement).volume, item.coils));
+  const shown = [live(), pinned].filter(Boolean);
+  const surfaces = shown.map(item => combine(scenarioFields(item).surface, item.coils));
+  const volumes = shown.map(item => combine(scenarioFields(item).volume, item.coils));
   // Both scenarios share one colour scale.
   const limit = Math.max(...volumes.map(colorLimit));
   shown.forEach((item, slot) => {
-    const { buffers, labels } = place(slot, item.placement);
+    const { buffers, labels } = place(slot, item);
     paint(buffers.cat, i => region && body.regions[i] !== region ? [52, 64, 74] : heatColor(surfaces[slot][i] / (limit || 1)));
     buffers.coils.forEach((buffer, k) => {
       const on = item.coils[k].on && item.coils[k].current;
@@ -279,7 +293,7 @@ function draw() {
     const [w, h] = stacked ? [width, height / 2] : [width / 2, height];
     drawScene(scenes[1], 0, 0, w, h, dpr);
     drawScene(scenes[0], width - w, height - h, w, h, dpr);
-    [pinned, { placement: el("cat-placement").value, coils }].forEach((scenario, i) => {
+    [pinned, live()].forEach((scenario, i) => {
       el("scene-titles").children[i].textContent = `${"AB"[i]} · ${scenarioTitle(scenario)}`;
     });
   }
@@ -327,6 +341,8 @@ function render() {
     return;
   }
   if (!body) bodySurface();
+  el("coil-lower").disabled = el("cat-placement").value !== "coils";
+  el("coil-lower-note").hidden = !el("coil-lower").disabled;
   recolor();
   draw();
 }
@@ -424,13 +440,15 @@ el("scene-home").addEventListener("click", () => {
   draw();
 });
 el("scene-frame").addEventListener("change", draw);
+el("coil-lower").addEventListener("change", render);
 el("coil-equal").addEventListener("click", () => setCoils());
-el("scene-pin").addEventListener("click", () => pin({ placement: el("cat-placement").value, coils }));
+el("scene-pin").addEventListener("click", () => pin(live()));
 el("scene-unpin").addEventListener("click", () => pin(null));
 el("scene-swap").addEventListener("click", () => {
   const next = pinned;
-  pinned = copy({ placement: el("cat-placement").value, coils });
+  pinned = copy(live());
   el("cat-placement").value = next.placement;
+  el("coil-lower").value = next.lower;
   coils = next.coils;
   fillRows();
   renderCat();
@@ -438,7 +456,7 @@ el("scene-swap").addEventListener("click", () => {
 new ResizeObserver(draw).observe(canvas);
 
 function copy(scenario) {
-  return { placement: scenario.placement, coils: scenario.coils.map(({ on, current, phase }) => ({ on, current, phase })) };
+  return { placement: scenario.placement, lower: scenario.lower || "ring", coils: scenario.coils.map(({ on, current, phase }) => ({ on, current, phase })) };
 }
 
 function setCoils(saved = defaultCoils()) {
@@ -458,7 +476,8 @@ function pin(scenario) {
 }
 
 // Restores the project's coils and, when saved, its pinned comparison scenario.
-function load(saved, compare) {
+function load(saved, compare, lower = "ring") {
+  el("coil-lower").value = lower;
   pin(compare || null);
   setCoils(saved && copy({ coils: saved }).coils);
 }
@@ -466,7 +485,7 @@ function load(saved, compare) {
 makeRows();
 makeRegionRows();
 pin(null);
-window.catScene = { render, load, state: () => copy({ coils }).coils, compared: () => pinned && copy(pinned) };
+window.catScene = { render, load, state: () => copy(live()), compared: () => pinned && copy(pinned) };
 api("/api/cabinet").then(data => {
   cabinet = data;
   render();

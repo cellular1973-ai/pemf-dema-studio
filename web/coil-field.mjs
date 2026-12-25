@@ -59,6 +59,66 @@ export function unitFields(cabinet, placement, points) {
   });
 }
 
+// Closed single-wire Rodin winding around an elliptic torus, axis along cabinet x, centred on a floor coil.
+export function torusPath({ poloidal, toroidal, outer, hole, height, wireOffset, top }, center, perTurn) {
+  const middle = (outer + hole) / 4, a = (outer - hole) / 4 + wireOffset, b = height / 2;
+  return Array.from({ length: poloidal * perTurn + 1 }, (_, i) => {
+    const t = 2 * Math.PI * i / perTurn, around = toroidal / poloidal * t;
+    const radius = middle + a * Math.cos(t);
+    // The current runs so that the dipole points the same way as in the ring it replaces.
+    return [top - b - (b + wireOffset) * Math.sin(t), center[1] + radius * Math.cos(around), center[2] + radius * Math.sin(around)];
+  });
+}
+
+// Five-point rings around the winding, for drawing it as a thin tube.
+export function torusRings(torus, center) {
+  const path = torusPath(torus, center, 32).slice(0, -1);
+  const middle = (torus.outer + torus.hole) / 4;
+  const unit = v => v.map(x => x / Math.hypot(...v));
+  const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+  return path.map((point, i) => {
+    const along = path[(i + 1) % path.length].map((v, k) => v - point[k]);
+    const angle = Math.atan2(point[2] - center[2], point[1] - center[1]);
+    const core = [torus.top - torus.height / 2, center[1] + middle * Math.cos(angle), center[2] + middle * Math.sin(angle)];
+    const side = unit(cross(along, point.map((v, k) => v - core[k]))), out = unit(cross(side, along));
+    return Array.from({ length: 5 }, (_, j) => {
+      const [c, s] = [Math.cos(2 * Math.PI * j / 5), Math.sin(2 * Math.PI * j / 5)];
+      return point.map((v, k) => v + 1.3 * (c * out[k] + s * side[k]));
+    });
+  });
+}
+
+// Field (mT per ampere) of a flat [x, y, z, ...] polyline from the exact finite-segment Biot–Savart formula.
+export function pathField(path, px, py, pz) {
+  let x1 = path[0] - px, y1 = path[1] - py, z1 = path[2] - pz;
+  let n1 = Math.sqrt(x1 * x1 + y1 * y1 + z1 * z1), bx = 0, by = 0, bz = 0;
+  for (let i = 3; i < path.length; i += 3) {
+    const x2 = path[i] - px, y2 = path[i + 1] - py, z2 = path[i + 2] - pz;
+    const n2 = Math.sqrt(x2 * x2 + y2 * y2 + z2 * z2);
+    const product = n1 * n2, factor = (n1 + n2) / (product * (product + x1 * x2 + y1 * y2 + z1 * z2));
+    bx += factor * (y1 * z2 - z1 * y2);
+    by += factor * (z1 * x2 - x1 * z2);
+    bz += factor * (x1 * y2 - y1 * x2);
+    x1 = x2; y1 = y2; z1 = z2; n1 = n2;
+  }
+  return [0.1 * bx, 0.1 * by, 0.1 * bz];
+}
+
+// Unit fields of the two tori that replace floor coils 1 and 2 in the "coils" placement.
+export function torusFields(cabinet, points) {
+  return cabinet.coils.slice(0, 2).map(({ center }) => {
+    const [fine, coarse] = [48, 16].map(count => Float64Array.from(torusPath(cabinet.torus, center, count).flat()));
+    const field = new Float32Array(3 * points.length);
+    points.forEach((point, i) => {
+      const position = catToCabinet("coils", point);
+      // The coarse polyline is accurate away from the winding; only the closest points need the fine one.
+      const near = position[0] - cabinet.torus.top < 30 && Math.hypot(position[1] - center[1], position[2] - center[2]) < cabinet.torus.outer / 2 + 30;
+      field.set(pathField(near ? fine : coarse, ...position), 3 * i);
+    });
+    return field;
+  });
+}
+
 // Amplitude norm sqrt(|Bx|^2 + |By|^2 + |Bz|^2) in mT for sinusoidal peak currents and phases.
 export function combine(fields, coils) {
   const count = fields[0].length / 3;

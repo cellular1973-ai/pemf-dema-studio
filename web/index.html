@@ -57,7 +57,7 @@
     </section>
     <section class="panel home-panel examples" aria-labelledby="examples-title">
       <h2 id="examples-title">Hazır örnekler</h2>
-      <p class="muted">Ayarları dolu gelir, tek tıklamayla açılır. PODO VET değerleri havadaki |B| içindir.</p>
+      <p class="muted">Ayarları dolu gelir, tek tıklamayla açılır. Kedi örneklerindeki değerler havadaki |B| içindir.</p>
       <ul id="example-list" class="example-list"></ul>
     </section>
     <div class="home-grid">
@@ -141,13 +141,19 @@
           </select>
           <fieldset id="cat-coils">
             <legend>Kafes bobinleri</legend>
+            <label for="coil-lower">1 ve 2 numaralı bobinler</label>
+            <select id="coil-lower">
+              <option value="ring">Dairesel bobin · 200 sarım</option>
+              <option value="spft">SP-FT-180 torus · tek tel</option>
+            </select>
+            <p id="coil-lower-note" class="muted" hidden>SP-FT-180 yalnızca Konum 2’de seçilebilir. Konum 1’de dairesel bobinler kullanılır.</p>
             <table>
               <thead><tr><th scope="col">Bobin</th><th scope="col">Tepe A</th><th scope="col">Faz °</th></tr></thead>
               <tbody id="coil-rows"></tbody>
             </table>
             <button type="button" id="coil-equal" class="quiet">Hepsi 1 A, 0°</button>
             <label class="scene-check"><input type="checkbox" id="scene-frame" checked> Kafesi göster</label>
-            <p class="muted">200 sarım, 120 mm yarıçap. Alan havada, aynı frekansta sinüs akımı için hesaplanır. Alüminyum kafesin ve dokunun etkisi dahil değildir. Aşağıdaki Elmer hesabı ayrı, tek bobinli modeldir.</p>
+            <p class="muted">Dairesel bobinler 200 sarım, 120 mm yarıçap. SP-FT-180’in üst yüzü kedinin 3 mm altındadır. Alan havada, aynı frekansta sinüs akımı için hesaplanır. Alüminyum kafesin ve dokunun etkisi dahil değildir. Aşağıdaki Elmer hesabı ayrı, tek bobinli modeldir.</p>
             <h3>Senaryo karşılaştırma</h3>
             <div class="compare-actions">
               <button type="button" id="scene-pin" class="quiet">Bu ayarı A olarak sabitle</button>

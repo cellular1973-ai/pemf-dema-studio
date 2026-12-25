@@ -1,5 +1,6 @@
 {
   "units": "mm", "turns": 200, "radius": 120, "halfHeight": 7.5,
+  "torus": {"name": "SP-FT-180", "poloidal": 37, "toroidal": 15, "outer": 180, "hole": 40, "height": 83, "wireOffset": 0.6, "top": -153},
   "coils": [
     {"center": [-187.0, -137.2, 0.0], "axis": "x", "sign": 1},
     {"center": [-187.0, 133.0, 0.0], "axis": "x", "sign": 1},

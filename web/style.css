@@ -151,6 +151,7 @@ kbd { color: #b4c3cc; font: .75rem "Cascadia Mono", monospace; white-space: nowr
 #cat-coils input[type="number"] { width: 66px; margin: 0; padding: 4px 6px; }
 #cat-coils input[type="checkbox"] { width: auto; margin: 0; accent-color: var(--accent); }
 #cat-coils .quiet { margin: 9px 0; }
+#coil-lower { margin-bottom: 10px; }
 #cat-coils h3 { margin: 16px 0 0; font-size: .87rem; }
 .compare-actions { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 8px; }
 #cat-coils .compare-actions .quiet { margin: 0; }

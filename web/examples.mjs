@@ -31,6 +31,11 @@ export const EXAMPLES = [
     project: { placement: "coils", region: "torso", coils: scenario([0, 170, 20, 155, 115, 355, 170]), compare: IN_PHASE },
   },
   {
+    id: "spft-lower", device: "SP-FT-180 · Karşılaştırma", name: "Alt bobinlerin yerinde",
+    text: "Kedinin altındaki iki bobin SP-FT-180 olur, hepsi 1 A. Vücut ortalaması 0,52 mT’den 0,16 mT’ye iner.",
+    project: { placement: "coils", lower: "spft", coils: scenario(), compare: IN_PHASE },
+  },
+  {
     id: "cw-ft-50", device: "CW-FT-50 · Torus bobin", name: "Hazır Elmer çözümü",
     text: "100 Hz ve 1 A için çözülmüş örnek. Alan kesitleri yeniden hesap gerekmeden açılır.",
   },

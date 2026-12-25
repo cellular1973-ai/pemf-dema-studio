@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import { bodyGrid, cabinetToCat, catToCabinet, combine, loopField, statistics, unitFields } from "../web/coil-field.mjs";
+import { bodyGrid, cabinetToCat, catToCabinet, combine, loopField, statistics, torusFields, unitFields } from "../web/coil-field.mjs";
 import { EXAMPLES } from "../web/examples.mjs";
 
 const load = name => JSON.parse(readFileSync(new URL(`../model/${name}`, import.meta.url), "utf8"));
@@ -78,10 +78,11 @@ test("superposition scales with current, cancels at opposite phase and honours s
 test("example cards match the driver firmware profiles and the figures in their text", () => {
   const { points, regions } = bodyGrid(cat);
   const fields = Object.fromEntries(["coils", "frame"].map(name => [name, unitFields(cabinet, name, points)]));
+  fields.torus = [...torusFields(cabinet, points), ...fields.coils.slice(2)];
   const show = value => value.toFixed(2).replace(".", ",");
   const figures = Object.fromEntries(EXAMPLES.filter(item => item.project).map(({ id, text, project }) => {
     const [now, before] = [project, project.compare].map(item => item &&
-      statistics(combine(fields[item.placement], item.coils), regions, project.region));
+      statistics(combine(fields[item.lower === "spft" ? "torus" : item.placement], item.coils), regions, project.region));
     const quoted = id === "vet-even" ? [before.max, now.max] : [before?.mean, now.mean].filter(Boolean);
     for (const value of quoted) assert.ok(text.includes(`${show(value)} mT`), `${id}: ${show(value)}`);
     return [id, now.mean];
@@ -90,4 +91,18 @@ test("example cards match the driver firmware profiles and the figures in their 
   near(figures["vet-drive"], 0.493 * 1.009, 0.01);
   near(figures["vet-even"], 0.514, 0.01);
   near(figures["vet-mean"], 0.562, 0.01);
+});
+
+test("SP-FT-180 tori match the independent wire-path study", () => {
+  // PEMF/tek_bobin_lite/spft_bs.npz: 3 mm grid, 400 segments per turn, 1 A; rings 3-7 as in the test above.
+  const { points, regions } = bodyGrid(cat);
+  const tori = torusFields(cabinet, points), rings = unitFields(cabinet, "coils", points);
+  const mean = (fields, used, region) =>
+    statistics(combine(fields, ones().slice(0, fields.length).map((coil, k) => ({ ...coil, on: used.includes(k) }))), regions, region).mean;
+  near(mean(tori, [0]), 0.00759, 0.03);
+  near(mean(tori, [1]), 0.007874, 0.03);
+  const all = [...tori, ...rings.slice(2)];
+  near(mean(all, [0, 1, 2, 3, 4, 5, 6]), 0.16177, 0.01);
+  near(mean(all, [0, 1, 2, 3, 4, 5, 6], "foreleg"), 0.24618, 0.02);
+  near(mean(all, [0, 1, 2, 3, 4, 5, 6], "torso"), 0.14064, 0.02);
 });

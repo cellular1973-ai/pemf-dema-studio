@@ -613,7 +613,7 @@ function validProject(data) {
         (data.fit.coil === undefined || ["reference", "ring-200"].includes(data.fit.coil)))) &&
       (data.drive === undefined || catDriveValid(data.drive)) &&
       (data.coils === undefined || validCoils(data.coils)) &&
-      (data.compare === undefined || validComparison(data.compare)) &&
+      validLower(data.lower) && (data.compare === undefined || validComparison(data.compare)) &&
       typeof data.placement === "string" && typeof data.view === "string" &&
       Object.hasOwn(CAT_PLACEMENTS, data.placement) && Object.hasOwn(CAT_VIEWS, data.view) &&
       Array.from(el("cat-region").options).some(option => option.value === data.region);
@@ -635,7 +635,7 @@ function activateProject(data, fileName, remember = true) {
     el("cat-region").value = data.region;
     el("cat-placement").value = data.placement;
     resetCatPhoto(data.fit, data.drive);
-    window.catScene?.load(data.coils, data.compare);
+    window.catScene?.load(data.coils, data.compare, data.lower);
     setPage("work");
     if (remember) rememberProject(data, fileName);
     notice("Kedi projesi açıldı.");
@@ -704,7 +704,7 @@ function saveProject() {
       view: catView, region: el("cat-region").value, drive,
     };
     if (window.catScene) {
-      data.coils = window.catScene.state();
+      ({ coils: data.coils, lower: data.lower } = window.catScene.state());
       const compare = window.catScene.compared();
       if (compare) data.compare = compare;
     }
