@@ -10,7 +10,7 @@ const running = { id: null };
 const camera = { yaw: -0.65, pitch: 0.58 };
 let geometry = [];
 let catModel;
-let catView = "side";
+let catView = "3d";
 let activeWorkspace = "cat";
 let currentPage = "home";
 let reference;
@@ -216,9 +216,13 @@ function drawGeometry(width, height) {
 }
 
 function renderCat() {
-  drawCatModel(el("cat-canvas"), catModel, catView, el("cat-region").value);
+  const scene = catView === "3d";
+  el("cat-canvas").hidden = scene;
+  for (const id of ["cat-scene-box", "scene-summary", "cat-coils"]) el(id).hidden = !scene;
+  window.catScene?.render();
+  if (!scene) drawCatModel(el("cat-canvas"), catModel, catView, el("cat-region").value);
   el("cat-placement-detail").textContent = CAT_PLACEMENTS[el("cat-placement").value];
-  el("cat-caption").textContent = `${CAT_VIEWS[catView][0].toLocaleUpperCase("tr")}${CAT_VIEWS[catView].slice(1)} görünüm · Vücut koordinatları · mm`;
+  el("cat-caption").textContent = scene ? "Döndürmek için sürükleyin veya ok tuşlarını kullanın. Yakınlaştırma: + ve −" : `${CAT_VIEWS[catView][0].toLocaleUpperCase("tr")}${CAT_VIEWS[catView].slice(1)} görünüm · Vücut koordinatları · mm`;
   el("cat-canvas").setAttribute("aria-label", `Parametrik kedi modelinin ${CAT_VIEWS[catView]} görünümü`);
   for (const button of document.querySelectorAll("[data-cat-view]")) {
     button.setAttribute("aria-pressed", String(catView === button.dataset.catView));
@@ -608,6 +612,7 @@ function validProject(data) {
         (data.fit.width === undefined || (Number.isFinite(data.fit.width) && data.fit.width >= 50 && data.fit.width <= 300)) &&
         (data.fit.coil === undefined || ["reference", "ring-200"].includes(data.fit.coil)))) &&
       (data.drive === undefined || catDriveValid(data.drive)) &&
+      (data.coils === undefined || validCoils(data.coils)) &&
       typeof data.placement === "string" && typeof data.view === "string" &&
       Object.hasOwn(CAT_PLACEMENTS, data.placement) && Object.hasOwn(CAT_VIEWS, data.view) &&
       Array.from(el("cat-region").options).some(option => option.value === data.region);
@@ -629,6 +634,7 @@ function activateProject(data, fileName, remember = true) {
     el("cat-region").value = data.region;
     el("cat-placement").value = data.placement;
     resetCatPhoto(data.fit, data.drive);
+    window.catScene?.load(data.coils);
     setPage("work");
     if (remember) rememberProject(data, fileName);
     notice("Kedi projesi açıldı.");
@@ -696,6 +702,7 @@ function saveProject() {
       version: 3, model: CAT_MODEL, name: projectName, placement: el("cat-placement").value,
       view: catView, region: el("cat-region").value, drive,
     };
+    if (window.catScene) data.coils = window.catScene.state();
     const fit = fittedCat();
     if (fit) data.fit = fit;
     download(fileName, JSON.stringify(data, null, 2), "application/json");
@@ -814,7 +821,7 @@ el("new-form").addEventListener("submit", (event) => {
   if (!name) return;
   const placement = new FormData(event.currentTarget).get("template");
   activateProject({
-    name, model: CAT_MODEL, placement, view: "side", region: "",
+    name, model: CAT_MODEL, placement, view: "3d", region: "",
   }, undefined, false);
   notice("");
 });

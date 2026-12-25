@@ -6,7 +6,13 @@ const CAT_PLACEMENTS = {
   frame: "Kedi kafes kirişleri üzerinde. Gövde merkezinin kafes x konumu −30 mm.",
   coils: "Kedi alt bobin çiftinin üzerinde. Karın düzleminin kafes x konumu −150 mm.",
 };
-const CAT_VIEWS = { side: "yan", top: "üst", front: "ön" };
+const CAT_VIEWS = { "3d": "3B", side: "yan", top: "üst", front: "ön" };
+
+function validCoils(coils) {
+  return Array.isArray(coils) && coils.length === 7 && coils.every(coil => coil && typeof coil.on === "boolean" &&
+    Number.isFinite(coil.current) && coil.current >= 0 && coil.current <= 10 &&
+    Number.isFinite(coil.phase) && Math.abs(coil.phase) <= 360);
+}
 
 function catPrimitive(kind, parameters) {
   const rings = [];

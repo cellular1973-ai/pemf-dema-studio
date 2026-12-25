@@ -9,6 +9,7 @@
   <script src="/cat-model.js" defer></script>
   <script src="/workspace.js" defer></script>
   <script src="/cat-photo.js" defer></script>
+  <script src="/cat-scene.mjs" type="module"></script>
   <script src="/voxel.js" defer></script>
 </head>
 <body>
@@ -89,12 +90,31 @@
       <section class="panel viewer" aria-labelledby="cat-view-title">
         <div class="panel-header"><h2 id="cat-view-title">Kedi geometrisi</h2>
           <div class="tabs" aria-label="Kedi modeli görünümü">
-            <button type="button" data-cat-view="side" aria-pressed="true">Yan</button>
+            <button type="button" data-cat-view="3d" aria-pressed="true">3B</button>
+            <button type="button" data-cat-view="side" aria-pressed="false">Yan</button>
             <button type="button" data-cat-view="top" aria-pressed="false">Üst</button>
             <button type="button" data-cat-view="front" aria-pressed="false">Ön</button>
           </div>
         </div>
-        <div class="plot"><canvas id="cat-canvas" aria-label="Parametrik kedi modelinin yan görünümü"></canvas></div>
+        <div class="plot">
+          <canvas id="cat-canvas" aria-label="Parametrik kedi modelinin yan görünümü" hidden></canvas>
+          <div id="cat-scene-box">
+            <canvas id="cat-scene" tabindex="0" aria-label="Kedi, kafes ve yedi bobinin döndürülebilir 3B görünümü"></canvas>
+            <div id="scene-labels" aria-hidden="true"></div>
+            <div class="scene-tools">
+              <button type="button" id="scene-in" class="quiet" aria-label="Yakınlaştır">+</button>
+              <button type="button" id="scene-out" class="quiet" aria-label="Uzaklaştır">−</button>
+              <button type="button" id="scene-home" class="quiet">Sıfırla</button>
+            </div>
+            <div class="scene-legend"><span>0</span><i></i><span id="scene-max">—</span></div>
+            <p id="scene-status" role="status"></p>
+          </div>
+        </div>
+        <dl id="scene-summary" class="scene-summary">
+          <div><dt>Bölge</dt><dd id="scene-scope">Tüm vücut</dd></div>
+          <div><dt>Ortalama |B|</dt><dd id="scene-mean">—</dd></div>
+          <div><dt>En yüksek |B|</dt><dd id="scene-peak">—</dd></div>
+        </dl>
         <div class="caption"><span id="cat-caption">Model koordinatları · mm</span></div>
       </section>
       <aside class="panel setup" aria-labelledby="cat-setup-title">
@@ -112,6 +132,16 @@
             <option value="neck">Boyun</option><option value="torso">Gövde</option>
             <option value="foreleg">Ön bacaklar</option><option value="hindleg">Arka bacaklar</option><option value="tail">Kuyruk</option>
           </select>
+          <fieldset id="cat-coils">
+            <legend>Kafes bobinleri</legend>
+            <table>
+              <thead><tr><th scope="col">Bobin</th><th scope="col">Tepe A</th><th scope="col">Faz °</th></tr></thead>
+              <tbody id="coil-rows"></tbody>
+            </table>
+            <button type="button" id="coil-equal" class="quiet">Hepsi 1 A, 0°</button>
+            <label class="scene-check"><input type="checkbox" id="scene-frame" checked> Kafesi göster</label>
+            <p class="muted">200 sarım, 120 mm yarıçap. Alan havada, aynı frekansta sinüs akımı için hesaplanır. Alüminyum kafesin ve dokunun etkisi dahil değildir. Aşağıdaki Elmer hesabı ayrı, tek bobinli modeldir.</p>
+          </fieldset>
           <dl class="setup-details">
             <div><dt>Model türü</dt><dd>Parametrik, yaklaşık 4 kg</dd></div>
             <div><dt>Görünüm</dt><dd>Standart vücut şablonu</dd></div>

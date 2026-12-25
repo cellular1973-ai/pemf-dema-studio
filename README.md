@@ -12,6 +12,16 @@ PEMF / DEMA Studio yerel model ve simülasyon çalışma alanıdır. Ana ekran k
 - İki yerleşim aynı vücut geometrisini kullanır. Konum 1 kafes kirişleri üzerindedir. Konum 2 alt bobin çiftinin üzerindedir. Görünüm vücut koordinatlarında, yerleşim bilgileri kafes koordinatlarındadır.
 - Kedi proje dosyası model adını, yerleşimi, görünümü, seçili vücut bölgesini ve varsa fotoğraftan elde edilen gövde ölçülerini kaydeder. Fotoğraf dosyaya eklenmez.
 
+## 3B kafes ve yedi bobin
+
+**Model çalışma alanı → 3B** görünümünde kedi, kafes ve yedi bobin birlikte döndürülür. Her bobinin tepe akımı, fazı ve açık/kapalı durumu değiştirildiğinde kedi yüzeyindeki |B| haritası, ortalama ve en yüksek değer hemen yenilenir. Ayarlar kedi proje dosyasına kaydedilir.
+
+- Bobinler 200 sarımlı, 120 mm yarıçaplı ince halkadır. Konum, eksen ve akım yönleri [model/cabinet.json](model/cabinet.json) dosyasındadır.
+- Alan, havada kapalı biçimli halka çözümünün süperpozisyonudur. Tüm bobinlerin aynı frekansta sinüs akımı taşıdığı kabul edilir. |B|, karmaşık bileşenlerin Öklid normudur.
+- Alüminyum kafesin ve dokunun etkisi dahil değildir. Kedi, fotoğraf ölçülerinden bağımsız olarak standart boyuttadır. Sargıya birkaç milimetre yakın noktalardaki değerler yaklaşıktır.
+
+`node --test tests/coil-field.test.mjs` halka çözümünü doğrudan Biot–Savart integraliyle, yedi bobinli alanı da önceki bağımsız hesapla karşılaştırır.
+
 ## Voksel anatomi
 
 **Model çalışma alanı → Voksel anatomi** ile SPARC CatSpine3 bel–sakrum örneği açılır. Altı doku etiketi aksiyel, koronal ve sagital kesitlerde milimetre ölçeğiyle incelenebilir. [Veri kaynağı, lisans ve etiketler](model/sparc/README.md)
