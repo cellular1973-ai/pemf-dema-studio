@@ -183,6 +183,7 @@ class Handler(BaseHTTPRequestHandler):
         "/voxel-worker.mjs": (ROOT / "web/voxel-worker.mjs", "text/javascript; charset=utf-8"),
         "/model/CatSpine3_predicted.nii.gz": (MODEL / "sparc/CatSpine3_predicted.nii.gz", "application/gzip"),
         "/cat-hero.webp": (ROOT / "web/cat-hero.webp", "image/webp"),
+        "/cat-room.webp": (ROOT / "web/cat-room.webp", "image/webp"),
         "/api/cabinet": (MODEL / "cabinet.json", "application/json"),
         "/api/cat-model": (MODEL / "cat-sphinx.json", "application/json"),
         "/api/reference": (MODEL / "reference.json", "application/json"),

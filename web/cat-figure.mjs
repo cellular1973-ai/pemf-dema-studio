@@ -13,7 +13,7 @@ const FRAGMENT = `
   precision highp float;
   varying vec2 at;
   uniform sampler2D picture;
-  uniform float breath, tilt, tail, lids, smile;
+  uniform float breath, tilt, tail, lids, smile, stretch, paw;
 
   // Moves both lids of an eye towards one closing line and stretches the fur next to them.
   vec2 eye(vec2 p, vec2 center, float halfWidth, float slope, float above, float below) {
@@ -37,6 +37,9 @@ const FRAGMENT = `
   void main() {
     vec2 p = at;
     p.y += breath * 7.0 * bump(p, vec2(400.0, 330.0), vec2(270.0, 190.0)) * clamp((640.0 - p.y) / 300.0, 0.0, 1.0);
+    p.y += stretch * 21.0 * bump(p, vec2(430.0, 309.0), vec2(260.0, 132.0));
+    p.x -= paw * 26.0 * bump(p, vec2(933.0, 608.0), vec2(154.0, 55.0));
+    p.y += paw * 11.0 * bump(p, vec2(974.0, 617.0), vec2(112.0, 45.0));
     float angle = tilt * (1.0 - smoothstep(170.0, 330.0, distance(p, vec2(885.0, 200.0))));
     vec2 arm = p - vec2(850.0, 370.0);
     p = vec2(850.0, 370.0) + mat2(cos(angle), -sin(angle), sin(angle), cos(angle)) * arm;
@@ -72,7 +75,7 @@ export function catFigure(canvas, image) {
   gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, image);
   for (const [name, value] of [[gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE],
     [gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR]]) gl.texParameteri(gl.TEXTURE_2D, name, value);
-  const places = Object.fromEntries(["breath", "tilt", "tail", "lids", "smile"].map(name => [name, gl.getUniformLocation(program, name)]));
+  const places = Object.fromEntries(["breath", "tilt", "tail", "lids", "smile", "stretch", "paw"].map(name => [name, gl.getUniformLocation(program, name)]));
   return pose => {
     gl.viewport(0, 0, canvas.width, canvas.height);
     for (const name in places) gl.uniform1f(places[name], pose[name]);

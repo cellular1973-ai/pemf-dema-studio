@@ -32,7 +32,7 @@ PEMF / DEMA Studio yerel model ve simülasyon çalışma alanıdır. Ana ekran k
 
 ## Kedi oyunu
 
-Üst menüdeki **Kedi oyunu** kedi sahipleri için kısa bir oyundur. Kedinin adı, frekans ve süre seçilir; seans boyunca kedi okşanarak kalp toplanır ve sonunda mutlu kedi görünür. Oyunda 1 saniye 1 dakikadır. Animasyon ana ekrandaki kedi görüntüsünden üretilir. Hesap sonucu içermez ve tedavi etkisi göstermez; mutluluk seçilen frekansa veya süreye bağlı değildir.
+Üst menüdeki **Kedi oyunu** bölümünde kedinin adını, gündüz veya gün batımı ışığını ve 10, 20 ya da 30 saniyelik oyun süresini seçin. Alnı, yanağı ve sırtı fareyle, dokunarak veya bölge düğmeleriyle okşayabilirsiniz. İlk, dördüncü ve sekizinci okşamalar kalp kazandırır. Topladığınız kalpler ve okşama sayısı oyun sonunda hatıra kartında görünür. Mırıltı sesi isteğe bağlıdır. Animasyon ana ekrandaki tekir görselini kullanır.
 
 ## Voksel anatomi
 

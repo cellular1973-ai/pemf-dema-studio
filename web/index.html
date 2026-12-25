@@ -88,36 +88,50 @@
     <p id="home-notice" class="notice" role="status"></p>
   </main>
   <main id="play-page" hidden>
-    <div class="project-heading"><div><p class="eyebrow">KEDİ SAHİPLERİ İÇİN</p><h1>Kedi oyunu</h1><p class="muted">Seansı başlat, kediyi okşa, kalpleri topla.</p></div></div>
+    <div class="project-heading"><div><h1>Kedi oyunu</h1></div></div>
     <div class="play-layout">
       <section class="panel play-panel" aria-label="Oyun sahnesi">
-        <div id="play-stage" class="play-stage">
-          <canvas id="play-back" aria-hidden="true"></canvas>
-          <canvas id="play-cat" role="img" aria-label="Bobinin üzerinde yatan tekir kedi" hidden></canvas>
-          <img id="play-still" src="cat-hero.webp" alt="Bobinin üzerinde yatan tekir kedi" loading="lazy">
+        <div id="play-stage" class="play-stage" data-light="day">
+          <div class="play-room" aria-hidden="true"></div>
+          <div class="play-shadow" aria-hidden="true"></div>
+          <canvas id="play-cat" role="img" aria-label="Minderde yatan tekir kedi" hidden></canvas>
+          <img id="play-still" src="cat-hero.webp" alt="Minderde yatan tekir kedi" loading="lazy">
           <canvas id="play-front" aria-hidden="true"></canvas>
+          <span id="play-hint" class="play-hint" aria-hidden="true" hidden>🐾 Burayı okşa</span>
         </div>
         <div class="play-message" role="status"><strong id="play-title"></strong><span id="play-text"></span></div>
+        <div id="play-card" class="play-card" data-light="day" hidden>
+          <div class="play-card-photo" aria-hidden="true"><img src="cat-hero.webp" alt="" loading="lazy"></div>
+          <div class="play-card-copy">
+            <p>Hatıra kartı</p>
+            <h2 id="play-card-name"></h2>
+            <span id="play-card-hearts" class="play-heart-count" role="img"></span>
+            <p id="play-card-count"></p>
+          </div>
+        </div>
       </section>
       <aside class="panel play-side" aria-label="Oyun ayarları">
         <form id="play-form">
           <fieldset id="play-options">
             <label for="play-name">Kedinin adı</label>
             <input id="play-name" maxlength="20" value="Boncuk" autocomplete="off">
-            <div class="play-choice" role="radiogroup" aria-labelledby="play-hz-label"><span id="play-hz-label">Frekans</span><label><input type="radio" name="play-hz" value="10"><span>10 Hz</span></label><label><input type="radio" name="play-hz" value="50"><span>50 Hz</span></label><label><input type="radio" name="play-hz" value="100" checked><span>100 Hz</span></label></div>
-            <div class="play-choice" role="radiogroup" aria-labelledby="play-minutes-label"><span id="play-minutes-label">Süre</span><label><input type="radio" name="play-minutes" value="10"><span>10 dk</span></label><label><input type="radio" name="play-minutes" value="20" checked><span>20 dk</span></label><label><input type="radio" name="play-minutes" value="30"><span>30 dk</span></label></div>
+            <div class="play-choice play-light" role="radiogroup" aria-labelledby="play-light-label"><span id="play-light-label">Oda ışığı</span><label><input type="radio" name="play-light" value="day" checked><span>Gündüz</span></label><label><input type="radio" name="play-light" value="sunset"><span>Gün batımı</span></label></div>
+            <div class="play-choice" role="radiogroup" aria-labelledby="play-duration-label"><span id="play-duration-label">Oyun süresi</span><label><input type="radio" name="play-duration" value="10"><span>10 sn</span></label><label><input type="radio" name="play-duration" value="20" checked><span>20 sn</span></label><label><input type="radio" name="play-duration" value="30"><span>30 sn</span></label></div>
           </fieldset>
           <div class="play-score">
-            <div><span>Süre</span><strong id="play-clock">00:00</strong></div>
+            <div><span>Kalan süre</span><strong id="play-clock">20 sn</strong></div>
             <div><span>Okşama</span><strong id="play-pets">0</strong></div>
-            <div><span>Kalpler</span><strong id="play-hearts" role="img"></strong></div>
+            <div><span>Kalpler</span><strong id="play-hearts" class="play-heart-count" role="img"></strong></div>
           </div>
-          <progress id="play-progress" max="1" value="0" aria-label="Seansın ilerlemesi"></progress>
-          <button type="button" id="play-start" class="primary"></button>
-          <button type="button" id="play-pet" class="quiet">Kediyi sev ♥</button>
+          <progress id="play-progress" max="1" value="0" aria-label="Oyunun ilerlemesi"></progress>
+          <button type="button" id="play-start" class="primary">Oyuna başla</button>
+          <div class="play-pet-choices" role="group" aria-label="Okşama bölgesi">
+            <button type="button" class="quiet" data-play-pet="forehead" aria-label="Alnını okşa" disabled>Alın</button>
+            <button type="button" class="quiet" data-play-pet="cheek" aria-label="Yanağını okşa" disabled>Yanak</button>
+            <button type="button" class="quiet" data-play-pet="back" aria-label="Sırtını okşa" disabled>Sırt</button>
+          </div>
           <button type="button" id="play-sound" class="quiet" aria-pressed="false">Mırıltı sesi kapalı</button>
         </form>
-        <p class="muted play-note">Oyunda 1 saniye 1 dakikadır. Bu bir oyundur, gerçek bir seansın etkisini göstermez. Kedinizin tedavisine veteriner hekiminiz karar verir.</p>
       </aside>
     </div>
     <p id="play-notice" class="notice" role="status"></p>
