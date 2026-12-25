@@ -4,7 +4,7 @@ PEMF / DEMA Studio yerel model ve simülasyon çalışma alanıdır. Ana ekran k
 
 ## Windows'ta açma
 
-[Baslat.cmd](Baslat.cmd) dosyasına çift tıklayın. Ana ekranda sfenks pozisyonundaki yetişkin kedi için iki kafes yerleşiminden birini seçin. Daha önce kaydedilmiş bir dosyayı **Dosya → Proje aç** ile açabilir veya pencereye bırakabilirsiniz. Son kullanılan kedi projeleri bu tarayıcıda saklanır. Uygulamanın çalışması için komut penceresini açık bırakın.
+[Baslat.cmd](Baslat.cmd) dosyasına çift tıklayın. Ana ekranda sfenks pozisyonundaki yetişkin kedi için iki kafes yerleşiminden birini seçin. Daha önce kaydedilmiş bir dosyayı **Dosya → Proje aç** ile açabilir veya pencereye bırakabilirsiniz. Ana ekrandaki **Hazır örnekler** beş PODO VET bobin ayarını ve CW‑FT‑50 için arşivlenmiş Elmer çözümünü tek tıklamayla açar. Son kullanılan kedi projeleri bu tarayıcıda saklanır. Uygulamanın çalışması için komut penceresini açık bırakın.
 
 ## Kedi modeli
 

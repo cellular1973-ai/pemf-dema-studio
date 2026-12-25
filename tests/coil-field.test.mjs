@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { bodyGrid, cabinetToCat, catToCabinet, combine, loopField, statistics, unitFields } from "../web/coil-field.mjs";
+import { EXAMPLES } from "../web/examples.mjs";
 
 const load = name => JSON.parse(readFileSync(new URL(`../model/${name}`, import.meta.url), "utf8"));
 const cabinet = load("cabinet.json");
@@ -72,4 +73,21 @@ test("superposition scales with current, cancels at opposite phase and honours s
   assert.equal(combine(fields, ones().map(c => ({ ...c, on: false })))[0], 0);
   const same = [fields[0], fields[0]];
   assert.ok(combine(same, [{ on: true, current: 1, phase: 0 }, { on: true, current: 1, phase: 180 }])[0] < 1e-12);
+});
+
+test("example cards match the driver firmware profiles and the figures in their text", () => {
+  const { points, regions } = bodyGrid(cat);
+  const fields = Object.fromEntries(["coils", "frame"].map(name => [name, unitFields(cabinet, name, points)]));
+  const show = value => value.toFixed(2).replace(".", ",");
+  const figures = Object.fromEntries(EXAMPLES.filter(item => item.project).map(({ id, text, project }) => {
+    const [now, before] = [project, project.compare].map(item => item &&
+      statistics(combine(fields[item.placement], item.coils), regions, project.region));
+    const quoted = id === "vet-even" ? [before.max, now.max] : [before?.mean, now.mean].filter(Boolean);
+    for (const value of quoted) assert.ok(text.includes(`${show(value)} mT`), `${id}: ${show(value)}`);
+    return [id, now.mean];
+  }));
+  // firmware/kutu_surucu/profiller.h, body mean in mT per ampere.
+  near(figures["vet-drive"], 0.493 * 1.009, 0.01);
+  near(figures["vet-even"], 0.514, 0.01);
+  near(figures["vet-mean"], 0.562, 0.01);
 });
