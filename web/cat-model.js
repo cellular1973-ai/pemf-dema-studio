@@ -14,6 +14,11 @@ function validCoils(coils) {
     Number.isFinite(coil.phase) && Math.abs(coil.phase) <= 360);
 }
 
+function validComparison(compare) {
+  return Boolean(compare) && typeof compare.placement === "string" && Object.hasOwn(CAT_PLACEMENTS, compare.placement) &&
+    validCoils(compare.coils);
+}
+
 function catPrimitive(kind, parameters) {
   const rings = [];
   if (kind === "cyl" || kind === "cone") {

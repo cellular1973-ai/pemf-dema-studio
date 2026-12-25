@@ -124,6 +124,11 @@ kbd { color: #b4c3cc; font: .75rem "Cascadia Mono", monospace; white-space: nowr
 #cat-scene:active { cursor: grabbing; }
 #scene-labels span { position: absolute; transform: translate(-50%, -50%); min-width: 21px; border-radius: 11px; text-align: center; font-size: .76rem; font-weight: 650; pointer-events: none; color: #22170d; background: #e89e60; }
 #scene-labels span.off { color: #c3ced6; background: #48545f; }
+#scene-titles span { position: absolute; top: 12px; left: 14px; font-size: .86rem; font-weight: 650; pointer-events: none; }
+#scene-titles span + span { left: calc(50% + 14px); }
+#scene-titles:not(.stacked)::after { content: ""; position: absolute; top: 0; bottom: 0; left: 50%; border-left: 1px solid var(--line); }
+#scene-titles.stacked span + span { top: calc(50% + 12px); left: 14px; }
+#scene-titles.stacked::after { content: ""; position: absolute; top: 50%; left: 0; right: 0; border-top: 1px solid var(--line); }
 .scene-tools { position: absolute; top: 10px; right: 10px; display: flex; gap: 5px; }
 .scene-tools button { background: #18212bdd; }
 .scene-legend { position: absolute; left: 14px; bottom: 11px; display: flex; align-items: center; gap: 7px; font-size: .78rem; pointer-events: none; }
@@ -133,7 +138,7 @@ kbd { color: #b4c3cc; font: .75rem "Cascadia Mono", monospace; white-space: nowr
 .scene-summary caption { padding-bottom: 6px; text-align: left; color: var(--muted); font-size: .8rem; }
 .scene-summary th, .scene-summary td { padding: 4px 8px; border-bottom: 1px solid var(--line); text-align: left; font-weight: 400; }
 .scene-summary thead th { color: var(--muted); font-size: .8rem; }
-.scene-summary td, .scene-summary thead th:nth-child(n+2) { width: 30%; text-align: right; font-variant-numeric: tabular-nums; }
+.scene-summary td, .scene-summary thead th:nth-child(n+2) { text-align: right; font-variant-numeric: tabular-nums; }
 .scene-summary tbody tr:first-child { font-weight: 650; }
 .scene-summary tr.selected { background: #253a3d; }
 .scene-summary button { width: 100%; padding: 2px 0; border: 0; text-align: left; color: var(--ink); background: none; font-weight: inherit; }
@@ -146,6 +151,9 @@ kbd { color: #b4c3cc; font: .75rem "Cascadia Mono", monospace; white-space: nowr
 #cat-coils input[type="number"] { width: 66px; margin: 0; padding: 4px 6px; }
 #cat-coils input[type="checkbox"] { width: auto; margin: 0; accent-color: var(--accent); }
 #cat-coils .quiet { margin: 9px 0; }
+#cat-coils h3 { margin: 16px 0 0; font-size: .87rem; }
+.compare-actions { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 8px; }
+#cat-coils .compare-actions .quiet { margin: 0; }
 #cat-coils p { margin-top: 9px; font-size: .8rem; }
 .photo-panel { margin-top: 16px; }
 .voxel-source { display: flex; align-items: center; flex-wrap: wrap; gap: 9px; padding: 12px 16px; }

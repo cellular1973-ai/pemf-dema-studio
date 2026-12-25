@@ -8,11 +8,14 @@ const COIL_NAMES = {
 const HOME = { yaw: -0.6, pitch: 0.32, zoom: 1 };
 const SEGMENTS = 24;
 const decimal = new Intl.NumberFormat("tr-TR", { minimumFractionDigits: 3, maximumFractionDigits: 3 });
+const percent = new Intl.NumberFormat("tr-TR", { style: "percent", maximumFractionDigits: 0, signDisplay: "exceptZero" });
 const canvas = el("cat-scene");
 const camera = { ...HOME };
-let cabinet, body, grid, buffers, gl, program, drag;
+const scenes = [null, null];
+const fieldCache = {};
+let cabinet, body, grid, gl, program, drag;
 let coils = defaultCoils();
-let placed;
+let pinned = null;
 
 function defaultCoils() {
   return Array.from({ length: 7 }, () => ({ on: true, current: 1, phase: 0 }));
@@ -56,7 +59,7 @@ function tube(rings, closed) {
   return { points, normals, indices };
 }
 
-function coilSurface({ center, axis }) {
+function coilSurface({ center, axis }, placement) {
   const n = "xyz".indexOf(axis), u = (n + 1) % 3, w = (n + 2) % 3;
   return tube(Array.from({ length: 64 }, (_, i) => {
     const angle = 2 * Math.PI * i / 64;
@@ -67,14 +70,14 @@ function coilSurface({ center, axis }) {
       point[u] += radius * Math.cos(angle);
       point[w] += radius * Math.sin(angle);
       point[n] += cabinet.halfHeight * Math.sin(around);
-      return cabinetToCat(placed, point);
+      return cabinetToCat(placement, point);
     });
   }), true);
 }
 
-function beamLines() {
+function beamLines(placement) {
   return cabinet.beams.flatMap(box => {
-    const corner = i => cabinetToCat(placed, [box[i & 1 ? 3 : 0], box[i & 2 ? 4 : 1], box[i & 4 ? 5 : 2]]);
+    const corner = i => cabinetToCat(placement, [box[i & 1 ? 3 : 0], box[i & 2 ? 4 : 1], box[i & 4 ? 5 : 2]]);
     return [0, 1, 2, 3, 4, 5, 6, 7].flatMap(i => [1, 2, 4].filter(bit => !(i & bit)).flatMap(bit => [corner(i), corner(i | bit)]));
   });
 }
@@ -141,84 +144,157 @@ function release(buffer) {
   for (const key of ["position", "normal", "color", "index"]) if (buffer[key]) gl.deleteBuffer(buffer[key]);
 }
 
-function place(placement) {
-  if (placed === placement) return;
-  placed = placement;
-  if (buffers) [buffers.cat, buffers.frame, ...buffers.coils].forEach(release);
-  if (!body) {
-    body = { points: [], normals: [], indices: [], regions: [] };
-    for (const part of catModel.parts) {
-      const surface = partSurface(part), start = body.points.length;
-      body.points.push(...surface.points);
-      body.normals.push(...surface.normals);
-      body.regions.push(...surface.regions);
-      body.indices.push(...surface.indices.map(i => i + start));
-    }
-    grid = bodyGrid(catModel);
+function bodySurface() {
+  body = { points: [], normals: [], indices: [], regions: [] };
+  for (const part of catModel.parts) {
+    const surface = partSurface(part), start = body.points.length;
+    body.points.push(...surface.points);
+    body.normals.push(...surface.normals);
+    body.regions.push(...surface.regions);
+    body.indices.push(...surface.indices.map(i => i + start));
   }
-  body.fields = unitFields(cabinet, placement, body.points);
-  grid.fields = unitFields(cabinet, placement, grid.points);
-  const lines = beamLines();
-  buffers = {
+  grid = bodyGrid(catModel);
+}
+
+function placementFields(placement) {
+  fieldCache[placement] ??= {
+    surface: unitFields(cabinet, placement, body.points), volume: unitFields(cabinet, placement, grid.points),
+  };
+  return fieldCache[placement];
+}
+
+// Slot 0 is the current scenario, slot 1 the pinned one. Each owns its buffers and coil labels.
+function place(slot, placement) {
+  if (scenes[slot]?.placement === placement) return scenes[slot];
+  remove(slot);
+  const lines = beamLines(placement);
+  const buffers = {
     cat: upload(body.points, body.normals, body.indices),
     coils: cabinet.coils.map(coil => {
-      const { points, normals, indices } = coilSurface(coil);
+      const { points, normals, indices } = coilSurface(coil, placement);
       return upload(points, normals, indices);
     }),
     frame: upload(lines, lines.map(() => [0, 0, 0])),
   };
   paint(buffers.frame, () => [83, 104, 118]);
-  el("scene-labels").replaceChildren(...cabinet.coils.map((_, k) => {
+  const centers = cabinet.coils.map(coil => cabinetToCat(placement, coil.center));
+  const middle = [0, 1, 2].map(k => (Math.min(...centers.map(c => c[k])) + Math.max(...centers.map(c => c[k]))) / 2);
+  const labels = centers.map((_, k) => {
     const label = document.createElement("span");
     label.textContent = k + 1;
     return label;
-  }));
-  el("coil-rows").querySelectorAll("[data-name]").forEach((name, k) => { name.textContent = `${k + 1} · ${COIL_NAMES[placement][k]}`; });
+  });
+  el("scene-labels").append(...labels);
+  scenes[slot] = { placement, buffers, centers, middle, labels };
+  return scenes[slot];
+}
+
+function remove(slot) {
+  const scene = scenes[slot];
+  if (!scene) return;
+  [scene.buffers.cat, scene.buffers.frame, ...scene.buffers.coils].forEach(release);
+  scene.labels.forEach(label => label.remove());
+  scenes[slot] = null;
+}
+
+// Upper end of the colour scale: 90th percentile inside the body, so a spot next to a winding cannot darken the map.
+function colorLimit(volume) {
+  const sorted = volume.slice().sort();
+  return sorted[Math.floor(0.9 * (sorted.length - 1))];
+}
+
+function scenarioTitle({ placement, coils: list }) {
+  const active = list.filter(coil => coil.on && coil.current);
+  const currents = active.map(coil => coil.current);
+  const [low, high] = [Math.min(...currents), Math.max(...currents)];
+  const range = low === high ? number.format(low) : `${number.format(low)}–${number.format(high)}`;
+  return `Konum ${placement === "frame" ? 1 : 2} · ${active.length ? `${active.length} bobin, ${range} A` : "bobinler kapalı"}`;
 }
 
 function recolor() {
   const region = el("cat-region").value;
-  const surface = combine(body.fields, coils);
-  const sorted = surface.slice().sort();
-  // A few surface points next to a winding would otherwise darken the whole map.
-  const limit = sorted[Math.floor(0.98 * (sorted.length - 1))] || 1;
-  paint(buffers.cat, i => region && body.regions[i] !== region ? [52, 64, 74] : heatColor(surface[i] / limit));
-  buffers.coils.forEach((buffer, k) => {
-    const color = coils[k].on && coils[k].current ? [232, 158, 96] : [72, 84, 95];
-    paint(buffer, () => color);
-    el("scene-labels").children[k].classList.toggle("off", !coils[k].on);
+  const shown = [{ placement: el("cat-placement").value, coils }, pinned].filter(Boolean);
+  const surfaces = shown.map(item => combine(placementFields(item.placement).surface, item.coils));
+  const volumes = shown.map(item => combine(placementFields(item.placement).volume, item.coils));
+  // Both scenarios share one colour scale.
+  const limit = Math.max(...volumes.map(colorLimit));
+  shown.forEach((item, slot) => {
+    const { buffers, labels } = place(slot, item.placement);
+    paint(buffers.cat, i => region && body.regions[i] !== region ? [52, 64, 74] : heatColor(surfaces[slot][i] / (limit || 1)));
+    buffers.coils.forEach((buffer, k) => {
+      const on = item.coils[k].on && item.coils[k].current;
+      paint(buffer, () => on ? [232, 158, 96] : [72, 84, 95]);
+      labels[k].classList.toggle("off", !on);
+    });
   });
-  const volume = combine(grid.fields, coils);
+  if (!pinned) remove(1);
+  el("scene-max").textContent = limit ? `≥ ${number.format(limit)} mT` : "—";
+  fillRegions(volumes, region);
+  el("coil-rows").querySelectorAll("[data-name]").forEach((name, k) => {
+    name.textContent = `${k + 1} · ${COIL_NAMES[shown[0].placement][k]}`;
+  });
+}
+
+function fillRegions([current, reference], region) {
+  el("region-head").replaceChildren(...(reference ? ["Bölge", "A ort.", "B ort.", "Fark", "A en yük.", "B en yük."]
+    : ["Bölge", "Ortalama", "En yüksek"]).map(text => {
+    const cell = document.createElement("th");
+    cell.scope = "col";
+    cell.textContent = text;
+    return cell;
+  }));
   for (const row of el("region-rows").children) {
-    const { mean, max } = statistics(volume, grid.regions, row.dataset.region);
-    row.cells[1].textContent = decimal.format(mean);
-    row.cells[2].textContent = decimal.format(max);
+    const b = statistics(current, grid.regions, row.dataset.region);
+    let values = [decimal.format(b.mean), decimal.format(b.max)];
+    if (reference) {
+      const a = statistics(reference, grid.regions, row.dataset.region);
+      values = [decimal.format(a.mean), values[0], a.mean ? percent.format(b.mean / a.mean - 1) : "—", decimal.format(a.max), values[1]];
+    }
+    while (row.cells.length > 1) row.lastChild.remove();
+    row.append(...values.map(value => {
+      const cell = document.createElement("td");
+      cell.textContent = value;
+      return cell;
+    }));
     row.classList.toggle("selected", row.dataset.region === region);
     row.querySelector("button").setAttribute("aria-pressed", String(row.dataset.region === region));
   }
-  const active = coils.some(coil => coil.on && coil.current);
-  el("scene-max").textContent = active ? `≥ ${number.format(limit)} mT` : "—";
 }
 
 function draw() {
   const { width, height } = canvas.getBoundingClientRect();
-  if (!width || !height || !buffers) return;
+  if (!width || !height || !scenes[0]) return;
   const dpr = window.devicePixelRatio || 1;
   canvas.width = Math.round(width * dpr);
   canvas.height = Math.round(height * dpr);
   gl.viewport(0, 0, canvas.width, canvas.height);
   gl.clearColor(17 / 255, 26 / 255, 35 / 255, 1);
   gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+  const stacked = width < 560;
+  el("scene-titles").hidden = !scenes[1];
+  el("scene-titles").classList.toggle("stacked", stacked);
+  if (!scenes[1]) drawScene(scenes[0], 0, 0, width, height, dpr);
+  else {
+    // A on the left (or top), B on the right (or bottom).
+    const [w, h] = stacked ? [width, height / 2] : [width / 2, height];
+    drawScene(scenes[1], 0, 0, w, h, dpr);
+    drawScene(scenes[0], width - w, height - h, w, h, dpr);
+    [pinned, { placement: el("cat-placement").value, coils }].forEach((scenario, i) => {
+      el("scene-titles").children[i].textContent = `${"AB"[i]} · ${scenarioTitle(scenario)}`;
+    });
+  }
+}
+
+function drawScene({ buffers, centers, middle, labels }, left, top, width, height, dpr) {
+  gl.viewport(Math.round(left * dpr), Math.round(canvas.height - (top + height) * dpr), Math.round(width * dpr), Math.round(height * dpr));
   const [cy, sy, cp, sp] = [Math.cos(camera.yaw), Math.sin(camera.yaw), Math.cos(camera.pitch), Math.sin(camera.pitch)];
   const rows = [[cy, 0, sy], [sp * sy, cp, -sp * cy], [-cp * sy, sp, cp * cy]];
-  const centers = cabinet.coils.map(coil => cabinetToCat(placed, coil.center));
-  const middle = [0, 1, 2].map(k => (Math.min(...centers.map(c => c[k])) + Math.max(...centers.map(c => c[k]))) / 2);
   const factor = camera.zoom * Math.min(width / 860, height / 760);
   const uniform = name => gl.getUniformLocation(program, name);
   gl.uniformMatrix3fv(uniform("rotation"), false, [0, 1, 2].flatMap(c => rows.map(row => row[c])));
   gl.uniform3fv(uniform("center"), middle);
   gl.uniform2f(uniform("scale"), 2 * factor / width, 2 * factor / height);
-  const render = (buffer, mode, lit) => {
+  const show = (buffer, mode, lit) => {
     for (const name of ["position", "normal", "color"]) {
       const location = gl.getAttribLocation(program, name);
       gl.bindBuffer(gl.ARRAY_BUFFER, buffer[name]);
@@ -231,15 +307,16 @@ function draw() {
       gl.drawElements(mode, buffer.size, gl.UNSIGNED_SHORT, 0);
     } else gl.drawArrays(mode, 0, buffer.size);
   };
-  render(buffers.cat, gl.TRIANGLES, 1);
-  buffers.coils.forEach(buffer => render(buffer, gl.TRIANGLES, 1));
-  if (el("scene-frame").checked) render(buffers.frame, gl.LINES, 0);
+  show(buffers.cat, gl.TRIANGLES, 1);
+  buffers.coils.forEach(buffer => show(buffer, gl.TRIANGLES, 1));
+  if (el("scene-frame").checked) show(buffers.frame, gl.LINES, 0);
   centers.forEach((center, k) => {
     const offset = center.map((v, i) => v - middle[i]);
     const [x, y] = rows.map(row => row.reduce((sum, v, i) => sum + v * offset[i], 0));
-    const label = el("scene-labels").children[k];
-    label.style.left = `${width / 2 + factor * x}px`;
-    label.style.top = `${height / 2 - factor * y}px`;
+    const [px, py] = [width / 2 + factor * x, height / 2 - factor * y];
+    labels[k].hidden = px < 0 || px > width || py < 0 || py > height;
+    labels[k].style.left = `${left + px}px`;
+    labels[k].style.top = `${top + py}px`;
   });
 }
 
@@ -249,7 +326,7 @@ function render() {
     el("scene-status").textContent = "Bu tarayıcıda 3B görünüm (WebGL) açılamadı. Yan, üst ve ön görünümleri kullanabilirsiniz.";
     return;
   }
-  place(el("cat-placement").value);
+  if (!body) bodySurface();
   recolor();
   draw();
 }
@@ -274,7 +351,7 @@ function makeRegionRows() {
       renderCat();
     });
     name.append(button);
-    row.append(name, document.createElement("td"), document.createElement("td"));
+    row.append(name);
     return row;
   }));
 }
@@ -347,18 +424,49 @@ el("scene-home").addEventListener("click", () => {
   draw();
 });
 el("scene-frame").addEventListener("change", draw);
-el("coil-equal").addEventListener("click", () => load());
+el("coil-equal").addEventListener("click", () => setCoils());
+el("scene-pin").addEventListener("click", () => pin({ placement: el("cat-placement").value, coils }));
+el("scene-unpin").addEventListener("click", () => pin(null));
+el("scene-swap").addEventListener("click", () => {
+  const next = pinned;
+  pinned = copy({ placement: el("cat-placement").value, coils });
+  el("cat-placement").value = next.placement;
+  coils = next.coils;
+  fillRows();
+  renderCat();
+});
 new ResizeObserver(draw).observe(canvas);
 
-function load(saved) {
-  coils = saved ? saved.map(({ on, current, phase }) => ({ on, current, phase })) : defaultCoils();
+function copy(scenario) {
+  return { placement: scenario.placement, coils: scenario.coils.map(({ on, current, phase }) => ({ on, current, phase })) };
+}
+
+function setCoils(saved = defaultCoils()) {
+  coils = saved;
   fillRows();
   render();
 }
 
+function pin(scenario) {
+  pinned = scenario && copy(scenario);
+  el("scene-pin").textContent = pinned ? "A’yı güncel ayarla değiştir" : "Bu ayarı A olarak sabitle";
+  for (const id of ["scene-swap", "scene-unpin"]) el(id).hidden = !pinned;
+  el("scene-pin-note").textContent = pinned
+    ? "A sabit. Yerleşimi veya bobinleri değiştirdiğinizde B yenilenir. Fark, B ortalamasının A’ya göre değişimidir."
+    : "Önce bir ayarı sabitleyin, sonra yerleşimi veya bobinleri değiştirin. İkisi aynı renk ölçeğiyle yan yana gösterilir.";
+  render();
+}
+
+// Restores the project's coils and, when saved, its pinned comparison scenario.
+function load(saved, compare) {
+  pin(compare || null);
+  setCoils(saved && copy({ coils: saved }).coils);
+}
+
 makeRows();
 makeRegionRows();
-window.catScene = { render, load, state: () => coils.map(coil => ({ ...coil })) };
+pin(null);
+window.catScene = { render, load, state: () => copy({ coils }).coils, compared: () => pinned && copy(pinned) };
 api("/api/cabinet").then(data => {
   cabinet = data;
   render();

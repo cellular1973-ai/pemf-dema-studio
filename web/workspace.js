@@ -613,6 +613,7 @@ function validProject(data) {
         (data.fit.coil === undefined || ["reference", "ring-200"].includes(data.fit.coil)))) &&
       (data.drive === undefined || catDriveValid(data.drive)) &&
       (data.coils === undefined || validCoils(data.coils)) &&
+      (data.compare === undefined || validComparison(data.compare)) &&
       typeof data.placement === "string" && typeof data.view === "string" &&
       Object.hasOwn(CAT_PLACEMENTS, data.placement) && Object.hasOwn(CAT_VIEWS, data.view) &&
       Array.from(el("cat-region").options).some(option => option.value === data.region);
@@ -634,7 +635,7 @@ function activateProject(data, fileName, remember = true) {
     el("cat-region").value = data.region;
     el("cat-placement").value = data.placement;
     resetCatPhoto(data.fit, data.drive);
-    window.catScene?.load(data.coils);
+    window.catScene?.load(data.coils, data.compare);
     setPage("work");
     if (remember) rememberProject(data, fileName);
     notice("Kedi projesi açıldı.");
@@ -702,7 +703,11 @@ function saveProject() {
       version: 3, model: CAT_MODEL, name: projectName, placement: el("cat-placement").value,
       view: catView, region: el("cat-region").value, drive,
     };
-    if (window.catScene) data.coils = window.catScene.state();
+    if (window.catScene) {
+      data.coils = window.catScene.state();
+      const compare = window.catScene.compared();
+      if (compare) data.compare = compare;
+    }
     const fit = fittedCat();
     if (fit) data.fit = fit;
     download(fileName, JSON.stringify(data, null, 2), "application/json");
