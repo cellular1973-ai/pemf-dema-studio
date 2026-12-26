@@ -81,6 +81,9 @@ def make_sif(settings):
 
 
 class Workspace:
+    time_limit = 1800
+    creation_flags = subprocess.CREATE_NO_WINDOW if os.name == "nt" else 0
+
     def __init__(self):
         self.lock = threading.Lock()
         self.jobs = {}
@@ -103,12 +106,15 @@ class Workspace:
         threading.Thread(target=self.solve, args=(run_id, executable, settings, cat), daemon=True).start()
         return run_id
 
+    def folder(self, run_id):
+        return RUNS / run_id
+
     def set_status(self, run_id, state, message):
         with self.lock:
             self.jobs[run_id] = {"state": state, "message": message}
 
     def solve(self, run_id, executable, settings, cat):
-        folder = RUNS / run_id
+        folder = self.folder(run_id)
         try:
             folder.mkdir(parents=True)
             # Resolve model paths relative to the isolated working directory.
@@ -128,8 +134,8 @@ class Workspace:
                 process = subprocess.run(
                     [str(executable), "cat-ring.sif" if cat else "torus.sif"], cwd=folder, env=env,
                     stdout=log, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL,
-                    timeout=1800, check=False,
-                    creationflags=subprocess.CREATE_NO_WINDOW if os.name == "nt" else 0,
+                    timeout=self.time_limit, check=False,
+                    creationflags=self.creation_flags,
                 )
             log_text = (folder / "solver.log").read_text(encoding="utf-8", errors="replace")
             if process.returncode != 0 or "Elmer Solver: ALL DONE" not in log_text:
@@ -147,7 +153,7 @@ class Workspace:
             write_result(folder / "settings.json", settings)
             self.set_status(run_id, "complete", "Elmer çözümü tamamlandı.")
         except subprocess.TimeoutExpired:
-            self.set_status(run_id, "failed", "Elmer 30 dakikalık çalışma sınırına ulaştı. Son işlem ayrıntıları çalışma günlüğünde.")
+            self.set_status(run_id, "failed", f"Elmer {self.time_limit // 60} dakikalık çalışma sınırına ulaştı. Son işlem ayrıntıları çalışma günlüğünde.")
         except (OSError, ValueError, KeyError, StopIteration, RuntimeError, subprocess.SubprocessError) as error:
             self.set_status(run_id, "failed", str(error) or "Elmer sonuç dosyası bulunamadı.")
 
@@ -156,13 +162,16 @@ class Workspace:
             job = self.jobs.get(run_id)
         if job is None:
             return None
-        folder = RUNS / run_id
-        log = folder / "solver.log"
+        log = self.folder(run_id) / "solver.log"
         if log.is_file():
             with log.open("rb") as stream:
                 stream.seek(max(log.stat().st_size - 3500, 0))
                 job = {**job, "log": stream.read().decode("utf-8", errors="replace")}
         return job
+
+    def resource(self, run_id, name):
+        target = self.folder(run_id) / name
+        return target.read_bytes() if target.is_file() else None
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -179,6 +188,9 @@ class Handler(BaseHTTPRequestHandler):
         "/examples.mjs": (ROOT / "web/examples.mjs", "text/javascript; charset=utf-8"),
         "/cat-figure.mjs": (ROOT / "web/cat-figure.mjs", "text/javascript; charset=utf-8"),
         "/cat-play.mjs": (ROOT / "web/cat-play.mjs", "text/javascript; charset=utf-8"),
+        "/field-puzzle.mjs": (ROOT / "web/field-puzzle.mjs", "text/javascript; charset=utf-8"),
+        "/puzzle-cat.mjs": (ROOT / "web/puzzle-cat.mjs", "text/javascript; charset=utf-8"),
+        "/puzzle-play.mjs": (ROOT / "web/puzzle-play.mjs", "text/javascript; charset=utf-8"),
         "/nifti.mjs": (ROOT / "web/nifti.mjs", "text/javascript; charset=utf-8"),
         "/voxel-worker.mjs": (ROOT / "web/voxel-worker.mjs", "text/javascript; charset=utf-8"),
         "/model/CatSpine3_predicted.nii.gz": (MODEL / "sparc/CatSpine3_predicted.nii.gz", "application/gzip"),
@@ -203,16 +215,22 @@ class Handler(BaseHTTPRequestHandler):
     def send_json(self, status, data):
         self.send_data(status, "application/json; charset=utf-8", json.dumps(data, ensure_ascii=False).encode("utf-8"))
 
-    def local_request(self):
+    def allowed_request(self):
         origin = f"127.0.0.1:{self.server.server_port}"
         return self.headers.get("Host") == origin and self.headers.get("Origin") in (None, f"http://{origin}")
 
+    def status_data(self):
+        return {"application": APPLICATION, "solver": solver_path() is not None}
+
+    def start_run(self, settings, cat):
+        return self.server.workspace.start(settings, cat=cat)
+
     def do_GET(self):
-        if not self.local_request():
+        if not self.allowed_request():
             return self.send_json(403, {"error": "Bu çalışma alanı yalnızca yerel bağlantı kabul eder."})
         path = urlsplit(self.path).path
         if path == "/api/status":
-            return self.send_json(200, {"application": APPLICATION, "solver": solver_path() is not None})
+            return self.send_json(200, self.status_data())
         match = re.fullmatch(r"/api/runs/([a-f0-9]{32})(/result|/log)?", path)
         if match:
             run_id, resource = match.groups()
@@ -221,17 +239,18 @@ class Handler(BaseHTTPRequestHandler):
                 if job:
                     return self.send_json(200, job)
             else:
-                target = RUNS / run_id / ("result.json" if resource == "/result" else "solver.log")
-                if target.is_file():
+                name = "result.json" if resource == "/result" else "solver.log"
+                payload = self.server.workspace.resource(run_id, name)
+                if payload is not None:
                     mime = "application/json" if resource == "/result" else "text/plain; charset=utf-8"
-                    return self.send_data(200, mime, target.read_bytes())
+                    return self.send_data(200, mime, payload)
         asset = self.assets.get(path)
         if asset and asset[0].is_file():
             return self.send_data(200, asset[1], asset[0].read_bytes())
         self.send_json(404, {"error": "Dosya bulunamadı."})
 
     def do_POST(self):
-        if not self.local_request():
+        if not self.allowed_request():
             return self.send_json(403, {"error": "Bu çalışma alanı yalnızca yerel bağlantı kabul eder."})
         if self.path not in ("/api/runs", "/api/cat-runs"):
             return self.send_json(404, {"error": "İşlem bulunamadı."})
@@ -242,7 +261,7 @@ class Handler(BaseHTTPRequestHandler):
             data = json.loads(self.rfile.read(size))
             cat = self.path == "/api/cat-runs"
             settings = cat_settings(data) if cat else settings_from(data)
-            run_id = self.server.workspace.start(settings, cat=cat)
+            run_id = self.start_run(settings, cat)
         except (UnicodeError, ValueError) as error:
             return self.send_json(400, {"error": str(error)})
         self.send_json(202, {"id": run_id})

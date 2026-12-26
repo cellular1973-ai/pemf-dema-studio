@@ -30,9 +30,27 @@ for (const depth of depths) {
 
 // True in the published copy, which has no Elmer solver behind it.
 let webVersion = false;
+// True on a shared server, where a cat calculation needs the invite code from the link.
+let sharedServer = false;
+
+function readInvite() {
+  const code = /^#davet=([A-Za-z0-9]+)$/.exec(location.hash)?.[1];
+  try {
+    if (code) localStorage.setItem("pemf-invite", code);
+    el("invite").value = code || localStorage.getItem("pemf-invite") || "";
+  } catch {
+    el("invite").value = code || "";
+  }
+  if (code) history.replaceState(null, "", location.pathname + location.search);
+}
 
 async function api(url, options) {
   if (webVersion && options) throw Error("Elmer hesabı yalnızca bilgisayara kurulan sürümde çalışır.");
+  if (sharedServer && options) {
+    const code = el("invite").value.trim();
+    if (!/^[A-Za-z0-9]+$/.test(code)) throw Error("Davet kodunu girin. Kod, size gönderilen bağlantıda bulunur.");
+    options = { ...options, headers: { ...options.headers, "X-Invite-Code": code } };
+  }
   const response = await fetch(url, options);
   const data = await response.json();
   if (!response.ok) throw Error(data.error || "İşlem tamamlanamadı.");
@@ -967,11 +985,14 @@ async function initialize() {
     recent = [];
   }
   listRecent();
-  api("api/status").then(({ solver, web }) => {
+  api("api/status").then(({ solver, web, shared }) => {
     webVersion = Boolean(web);
+    sharedServer = Boolean(shared);
+    document.body.classList.toggle("shared", sharedServer);
+    if (sharedServer) readInvite();
     document.body.classList.toggle("web", webVersion);
     updateFit();
-    el("solver").textContent = webVersion ? "Web sürümü" : solver ? "Elmer FEM hazır" : "ElmerSolver bulunamadı";
+    el("solver").textContent = webVersion ? "Web sürümü" : sharedServer ? (solver ? "Ortak Elmer sunucusu" : "Elmer şu anda kapalı") : solver ? "Elmer FEM hazır" : "ElmerSolver bulunamadı";
     el("solver").classList.toggle("ready", solver);
   }).catch(() => { el("solver").textContent = "Yerel çözücü kontrol edilemedi"; });
   api("api/cat-model").then((model) => {

@@ -14,6 +14,7 @@
   <script src="cat-scene.mjs" type="module"></script>
   <script src="examples.mjs" type="module"></script>
   <script src="cat-play.mjs" type="module"></script>
+  <script src="puzzle-play.mjs" type="module"></script>
   <script src="voxel.js" defer></script>
 </head>
 <body>
@@ -88,8 +89,40 @@
     <p id="home-notice" class="notice" role="status"></p>
   </main>
   <main id="play-page" hidden>
-    <div class="project-heading"><div><h1>Kedi oyunu</h1></div></div>
-    <div class="play-layout">
+    <div class="project-heading"><div><h1>Kedi oyunu</h1></div>
+      <div class="tabs" role="group" aria-label="Oyun seçimi"><button type="button" id="play-tab-pet" aria-pressed="true">Kediyi sev</button><button type="button" id="play-tab-puzzle" aria-pressed="false">Alan bulmacası</button></div></div>
+    <div id="play-puzzle" class="play-layout" hidden>
+      <section class="panel play-panel" aria-label="Bulmaca sahnesi">
+        <div id="puzzle-board" class="puzzle-board"><canvas id="puzzle-canvas" role="img" aria-label="Yedi bobin arasındaki kedinin yandan görünümü ve manyetik alan haritası"></canvas></div>
+        <p class="puzzle-legend"><span>Az alan</span><span class="puzzle-scale" aria-hidden="true"></span><span>Çok alan</span></p>
+      </section>
+      <aside class="panel play-side puzzle-side" aria-label="Bulmaca">
+        <p id="puzzle-number"></p>
+        <h2 id="puzzle-goal">Bulmaca hazırlanıyor…</h2>
+        <p id="puzzle-text"></p>
+        <p id="puzzle-faulty"></p>
+        <ol id="puzzle-how"><li>Numaralı dairelere dokun. Her dokunuşta <b class="puzzle-a">turuncu</b>, <b class="puzzle-b">mavi</b> veya kapalı olur.</li><li>Kedinin renklerinin nasıl değiştiğine bak.</li><li>Hazır olunca <b>Ölç</b> düğmesine bas.</li></ol>
+        <ol id="puzzle-tries" aria-label="Ölçümler"></ol>
+        <p id="puzzle-status" class="muted" role="status"></p>
+        <button type="button" id="puzzle-measure" class="primary" disabled>Ölç</button>
+        <button type="button" id="puzzle-hint" class="quiet">💡 İpucu</button>
+        <button type="button" id="puzzle-reset" class="quiet">Bobinleri sıfırla</button>
+        <button type="button" id="puzzle-stop" class="quiet" hidden>Bu kadar yeter, bitir</button>
+        <button type="button" id="puzzle-daily" class="quiet" hidden>Günün bulmacasına dön</button>
+        <div id="puzzle-result" hidden>
+          <div class="puzzle-final"><strong id="puzzle-score"></strong><span id="puzzle-paws" role="img"></span></div>
+          <p id="puzzle-lesson"></p>
+          <a id="puzzle-whatsapp" class="primary" target="_blank" rel="noopener noreferrer">WhatsApp’ta paylaş</a>
+          <button type="button" id="puzzle-copy" class="quiet">Sonucu kopyala</button>
+          <button type="button" id="puzzle-best" class="quiet">En iyi ayarı göster</button>
+          <button type="button" id="puzzle-model" class="quiet">Bu ayarı 3B modelde aç</button>
+          <button type="button" id="puzzle-again" class="quiet">Serbest bulmaca oyna</button>
+          <p id="puzzle-next" class="muted">Yeni bulmaca yarın gelir.</p>
+        </div>
+        <p class="field-help">%100, olası bütün ayarlar içindeki en iyisidir. Alan havada, 1 A akımla hesaplanır. Bu bir oyundur, tedavi ayarı değildir.</p>
+      </aside>
+    </div>
+    <div id="play-pet" class="play-layout">
       <section class="panel play-panel" aria-label="Oyun sahnesi">
         <div id="play-stage" class="play-stage" data-light="day">
           <div class="play-room" aria-hidden="true"></div>
@@ -347,6 +380,8 @@
             <p id="cat-drive-message" class="field-help" role="status"></p>
           </fieldset>
           <p class="photo-note muted">Harita, hava ortamında hesaplanan manyetik akı yoğunluğunu gösterir. Klinik uygunluk, kedinin muayenesi ve veteriner hekimin değerlendirmesiyle belirlenir.</p>
+          <div class="shared-only"><label for="invite">Davet kodu</label><input id="invite" maxlength="64" autocomplete="off" autocapitalize="none" spellcheck="false">
+            <p class="field-help">Hesap, bağlantıyı gönderen kişinin bilgisayarında yapılır. Oraya yalnızca gövde ölçüleri ve bobin seçimi gider, fotoğraf gönderilmez.</p></div>
           <button class="primary local-only" id="solve-cat-field" type="submit" disabled>Elmer ile B alanını hesapla</button>
           <p class="muted web-only">Elmer hesabı yalnızca bilgisayara kurulan sürümde çalışır. <a href="https://github.com/cellular1973-ai/pemf-dema-studio">Kurulum</a></p>
           <p id="cat-field-status" class="photo-note" role="status"></p>
@@ -416,7 +451,7 @@
         <details>
           <summary>Elmer ve analitik denetim</summary>
           <p id="cat-result-axis"></p>
-          <a id="cat-result-log">Elmer günlüğünü aç</a>
+          <a id="cat-result-log" class="own-only">Elmer günlüğünü aç</a>
         </details>
       </aside>
     </div>
@@ -490,8 +525,8 @@
           </fieldset>
           <dl class="setup-details"><div><dt>Model</dt><dd>Sabit CW‑FT‑50 ağı</dd></div><div><dt>Ortam iletkenliği</dt><dd>20.000 S/m (ölçekli)</dd></div><div><dt>Kesit</dt><dd>y = 0 mm</dd></div></dl>
           <button class="primary" id="compare-pulse" type="button" hidden>Darbeyi sinüsle karşılaştır</button>
-          <button class="primary local-only" id="solve" type="submit" formnovalidate>▶ Elmer ile çöz</button>
-          <p class="muted web-only">Elmer hesabı yalnızca bilgisayara kurulan sürümde çalışır. <a href="https://github.com/cellular1973-ai/pemf-dema-studio">Kurulum</a></p>
+          <button class="primary local-only own-only" id="solve" type="submit" formnovalidate>▶ Elmer ile çöz</button>
+          <p class="muted web-only own-note">Bu bobinin Elmer hesabı yalnızca bilgisayara kurulan sürümde çalışır. <a href="https://github.com/cellular1973-ai/pemf-dema-studio">Kurulum</a></p>
           <button class="text-button sample" id="load-example" type="button">100 Hz örneğini yükle</button>
         </form>
       </aside>

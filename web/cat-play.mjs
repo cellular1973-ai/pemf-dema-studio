@@ -222,7 +222,7 @@ function resize() {
 
 function show(visible) {
   cancelAnimationFrame(frame);
-  if (!visible) {
+  if (!visible || el("play-pet").hidden) {
     endDrag();
     sound?.context.suspend();
     return;

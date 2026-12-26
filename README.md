@@ -30,6 +30,26 @@ PEMF / DEMA Studio yerel model ve simülasyon çalışma alanıdır. Ana ekran k
 
 `main` dalına gönderilen her değişiklik `.github/workflows/pages.yml` ile yayınlanır. Aynı dosyalar yerelde `python scripts/build_web.py <hedef klasör>` ile oluşturulur.
 
+## Ortak Elmer sunucusu
+
+`py -3.12 shared.py` komutu, davet edilen kişilerin kedi hesabını bu bilgisayardaki Elmer ile yapabildiği ayrı bir sunucu açar. Komut penceresi `#davet=` ile biten bağlantıyı yazar. Kod her açılışta yenilenir, `--code` ile sabitlenebilir.
+
+- Hesaplar geliş sırasıyla, tek tek çalışır. Bekleyen kullanıcı önündeki hesap sayısını görür.
+- Yeni hesap için davet kodu gerekir. Kişi başına saatte 60 hesap ve sırada en çok 5 hesap kabul edilir.
+- Elmer dosyaları hesap bitince silinir. Sonuçlar yalnızca bellekte, en çok 24 saat tutulur ve sunucu kapanınca kaybolur.
+- CW‑FT‑50 hesabı ortak sunucuda kapalıdır.
+- Sunucu yalnızca `127.0.0.1:8770` adresini dinler. Başkalarının ulaşması için HTTPS sağlayan bir tünel gerekir. Tünel çalıştığı sürece sayfa internete açıktır.
+
+## Alan bulmacası
+
+**Kedi oyunu → Alan bulmacası** her gün herkese aynı bulmacayı verir. Oyuncu yedi bobini turuncu yön, mavi yön veya kapalı yaparak alanı istenen vücut bölgesinde toplar, bir bölgeyi alandan korur ya da alanı eşit dağıtır. Her bulmacada bir bobin arızalıdır ve beş ölçüm ve iki ipucu hakkı vardır.
+
+- Alan, 3B sahneyle aynı halka çözümünden gelir (Konum 2, bobin başına 1 A). Tarayıcı izin verilen bütün ayarları hesaplar. %100 bunların en iyisi, %0 ortanca ayar veya daha kötüsüdür.
+- Çizimdeki her vücut bölümü rengini, modeldeki aynı bölgenin hesaplanan alanından alır. Çizilen baş modeldekinden büyüktür.
+- Sonuç WhatsApp’ta paylaşılabilir. Paylaşılan metin çözümü içermez. `#bulmaca` ile biten bağlantı bulmacayı doğrudan açar.
+- Günün sonucu ve üst üste oynanan gün sayısı yalnızca bu tarayıcıda saklanır. **Serbest bulmaca** sınırsız oynanır.
+- Bulmaca bir oyundur, tedavi ayarı önermez.
+
 ## Kedi oyunu
 
 Üst menüdeki **Kedi oyunu** bölümünde kedinin adını, gündüz veya gün batımı ışığını ve 10, 20 ya da 30 saniyelik oyun süresini seçin. Alnı, yanağı ve sırtı fareyle, dokunarak veya bölge düğmeleriyle okşayabilirsiniz. İlk, dördüncü ve sekizinci okşamalar kalp kazandırır. Topladığınız kalpler ve okşama sayısı oyun sonunda hatıra kartında görünür. Mırıltı sesi isteğe bağlıdır. Animasyon ana ekrandaki tekir görselini kullanır.
