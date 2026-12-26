@@ -30,6 +30,8 @@ PEMF / DEMA Studio yerel model ve simülasyon çalışma alanıdır. Ana ekran k
 
 `main` dalına gönderilen her değişiklik `.github/workflows/pages.yml` ile yayınlanır. Aynı dosyalar yerelde `python scripts/build_web.py <hedef klasör>` ile oluşturulur.
 
+Ana ekrandaki **Öneri veya hata bildir** bağlantısı GitHub’da yeni bir kayıt açar. Bir kod değişikliğiniz varsa GitHub’da bir pull request oluşturabilirsiniz. [Öneri veya hata bildir](https://github.com/cellular1973-ai/pemf-dema-studio/issues/new) · [Kod katkıları](https://github.com/cellular1973-ai/pemf-dema-studio/pulls)
+
 ## Ortak Elmer sunucusu
 
 `py -3.12 shared.py` komutu, davet edilen kişilerin kedi hesabını bu bilgisayardaki Elmer ile yapabildiği ayrı bir sunucu açar. Komut penceresi `#davet=` ile biten bağlantıyı yazar. Kod her açılışta yenilenir, `--code` ile sabitlenebilir.
