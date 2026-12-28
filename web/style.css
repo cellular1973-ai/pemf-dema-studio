@@ -25,7 +25,8 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .identity, .top-actions { display: flex; align-items: center; gap: 10px; }
 .identity { font-weight: 650; white-space: nowrap; border: 0; padding: 0; color: var(--ink); background: transparent; }
 .identity strong { color: var(--muted); font-weight: 450; margin-left: 3px; }
-.brand { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 8px; font-size: 25px; line-height: 1; background: #29423f; color: var(--accent); }
+.brand { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 9px; background: #29423f; }
+.brand svg { display: block; width: 30px; height: 30px; }
 .solver { color: var(--muted); font-size: .87rem; margin-right: 7px; display: flex; align-items: center; gap: 7px; }
 .solver::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: #e7ad6b; flex: 0 0 7px; }
 .solver.ready::before { background: var(--accent); }
